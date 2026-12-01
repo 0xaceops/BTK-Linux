@@ -171,9 +171,12 @@ sudo docker compose -f docker-compose.cluster.yml logs --tail 40 crawler schedul
 - [ ] Chưa đăng nhập không đọc được log quản trị.
 - [ ] Phân tích CV gọi AI trên VM4 và hiển thị đúng engine.
 - [ ] Cài agent trên cả 4 VM; admin thấy CPU/RAM/ổ đĩa riêng của từng Ubuntu.
+- [ ] Trong từng VM, xem đúng danh sách container Docker, trạng thái, healthcheck, CPU và RAM; không lẫn với danh sách máy Windows/hub.
 - [ ] Thử khởi động lại từng VM và kiểm tra dịch vụ hoạt động lại.
 
 Người 1 đăng ký agent trên Web và chuyển đúng file khóa cho từng máy theo [hướng dẫn giám sát](deploy/UBUNTU-MONITORING.md). Mỗi bạn cài agent trên chính VM mình, ngoài Docker.
+
+Installer mới cài luôn bộ đọc Docker. Nếu đã cài agent bản cũ, cả nhóm cập nhật theo [hướng dẫn giám sát container từng VM](deploy/DOCKER-MONITORING.md); Người 1 cập nhật Web trước, sau đó mỗi bạn chạy lại installer với khóa đang có. Không cần tạo khóa mới hoặc thêm agent vào nhóm Docker.
 
 Telegram hub đặt trên VM1. Trước khi chuyển bot từ Windows, dừng bộ giám sát Windows và chuyển cấu hình riêng theo [hướng dẫn Telegram](deploy/UBUNTU-CLUSTER.md#7-telegram-và-monitoring-hub). Chỉ một hub chạy bot; các VM khác không cần token Telegram.
 

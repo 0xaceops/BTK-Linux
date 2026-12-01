@@ -4,6 +4,8 @@ Không cố định số máy hoặc vai trò. Mỗi máy có ID, tên, thành v
 
 Luồng: agent từng Ubuntu → HTTPS hoặc IP gateway qua VPN → API trung tâm → Redis lưu mẫu cuối → trang quản trị và menu Telegram. Bot kiểm tra thành viên kênh riêng; thành viên chọn máy, chỉ xem dữ liệu. Chỉ một máy chạy bộ điều phối Telegram, tránh nhiều tiến trình getUpdates tranh cùng bot.
 
+Agent mới gửi thêm trạng thái, healthcheck, CPU và RAM từng container. Installer cài một bộ đọc Docker riêng bằng systemd; agent chỉ đọc snapshot đã lọc. Cách cài mới/cập nhật nằm trong [hướng dẫn giám sát Docker](DOCKER-MONITORING.md).
+
 ## 1. Gateway trung tâm
 
 Gateway chạy bản API mới với Redis, đặt `MONITOR_NODES_FILE` tới registry. docker-compose.yml và docker-compose.cluster.yml đã có mount `runtime/monitor-private` chỉ đọc vào gateway. Không chuyển toàn bộ runtime Windows vào Ubuntu. Registry và agent config đều ngoài Docker build/Git.
@@ -32,7 +34,7 @@ sudo systemctl status careerhub-vm-agent --no-pager
 sudo journalctl -u careerhub-vm-agent -n 30 --no-pager
 ```
 
-Installer dùng Python virtualenv, tạo user hệ thống không đăng nhập, đặt config tại `/etc/careerhub-monitor/node.json` với quyền root/nhóm agent đọc, tạo systemd service tự chạy khi VM khởi động. Không thêm agent vào nhóm docker hoặc cấp root cho tiến trình đo. Script yêu cầu Ubuntu và từ chối chạy trong Docker. Nếu cần kiểm tra một lần:
+Installer dùng Python virtualenv, tạo user hệ thống không đăng nhập, đặt config tại `/etc/careerhub-monitor/node.json` với quyền root/nhóm agent đọc, tạo systemd service tự chạy khi VM khởi động. Agent không vào nhóm Docker và không chạy root. Bộ đọc Docker riêng chạy root bằng script thuộc root, chỉ xuất snapshot số liệu. Script yêu cầu Ubuntu và từ chối chạy trong Docker. Nếu cần kiểm tra một lần:
 
 ```bash
 sudo -u careerhub-monitor /opt/careerhub-monitor/venv/bin/python /opt/careerhub-monitor/ubuntu_agent.py --config /etc/careerhub-monitor/node.json --once

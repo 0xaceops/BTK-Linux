@@ -12,10 +12,21 @@ id careerhub-monitor >/dev/null 2>&1 || useradd --system --no-create-home --shel
 install -d -m 0755 /opt/careerhub-monitor
 install -d -m 0750 -o root -g careerhub-monitor /etc/careerhub-monitor
 install -m 0644 "$script_dir/ubuntu_agent.py" /opt/careerhub-monitor/ubuntu_agent.py
+install -m 0644 -o root -g root "$script_dir/docker_metrics.py" /opt/careerhub-monitor/docker_metrics.py
 python3 -m venv /opt/careerhub-monitor/venv
 /opt/careerhub-monitor/venv/bin/pip install -r "$script_dir/requirements-monitor.txt"
-install -m 0640 -o root -g careerhub-monitor "$config_source" /etc/careerhub-monitor/node.json
+if [[ "$config_source" != /etc/careerhub-monitor/node.json ]]; then
+    install -m 0640 -o root -g careerhub-monitor "$config_source" /etc/careerhub-monitor/node.json
+else
+    chown root:careerhub-monitor /etc/careerhub-monitor/node.json
+    chmod 0640 /etc/careerhub-monitor/node.json
+fi
 install -m 0644 "$script_dir/careerhub-vm-agent.service" /etc/systemd/system/careerhub-vm-agent.service
+install -m 0644 "$script_dir/careerhub-docker-metrics.service" /etc/systemd/system/careerhub-docker-metrics.service
+install -m 0644 "$script_dir/careerhub-docker-metrics.timer" /etc/systemd/system/careerhub-docker-metrics.timer
 systemctl daemon-reload
-systemctl enable --now careerhub-vm-agent.service
+systemctl enable --now careerhub-docker-metrics.timer
+systemctl start careerhub-docker-metrics.service
+systemctl enable careerhub-vm-agent.service
+systemctl restart careerhub-vm-agent.service
 systemctl --no-pager status careerhub-vm-agent.service

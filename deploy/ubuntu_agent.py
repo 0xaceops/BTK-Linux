@@ -1,4 +1,4 @@
-"""Run directly in each Ubuntu VM. No Telegram, Docker socket, or admin credentials."""
+"""Unprivileged Ubuntu agent; reads a sanitized Docker snapshot, never the socket."""
 import argparse
 import ipaddress
 import json
@@ -12,6 +12,26 @@ from urllib.parse import urlparse
 
 import psutil
 import requests
+
+
+def read_docker_snapshot(path='/run/careerhub-docker/stats.json'):
+    fallback = {'available': False, 'status': 'not_configured', 'sampled_at': None,
+                'total_containers': 0, 'truncated': False, 'containers': []}
+    try:
+        raw = Path(path).read_bytes()
+        if len(raw) > 24000:
+            raise ValueError('Docker snapshot too large')
+        data = json.loads(raw)
+        sampled = datetime.fromisoformat(data['sampled_at'])
+        if sampled.tzinfo is None or not -10 <= (datetime.now(timezone.utc) - sampled).total_seconds() <= 90:
+            return {**fallback, 'status': 'stale', 'sampled_at': data['sampled_at']}
+        if not isinstance(data.get('containers'), list) or len(data['containers']) > 32:
+            raise ValueError('Invalid Docker snapshot')
+        return data
+    except FileNotFoundError:
+        return fallback
+    except (OSError, ValueError, TypeError, KeyError):
+        return {**fallback, 'status': 'unavailable'}
 
 
 def collect_guest():
@@ -45,7 +65,8 @@ def collect_guest():
             'os_name': os_name, 'virtualization': virtual or 'unknown',
             'cpu_percent': psutil.cpu_percent(interval=1), 'logical_cpus': psutil.cpu_count(),
             'uptime_seconds': int(time.time() - psutil.boot_time()),
-            'ram': {'total': memory.total, 'available': memory.available}, 'disks': disks[:32]}
+            'ram': {'total': memory.total, 'available': memory.available}, 'disks': disks[:32],
+            'docker': read_docker_snapshot()}
 
 
 def validate_hub(url):

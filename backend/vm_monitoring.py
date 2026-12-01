@@ -33,6 +33,68 @@ def number(value, minimum=0, maximum=2**60):
     return value
 
 
+def validate_docker(data):
+    empty = {'available': False, 'status': 'not_configured', 'sampled_at': None,
+             'total_containers': 0, 'truncated': False, 'containers': []}
+    if data is None:
+        return empty  # Older agents keep reporting guest resources normally.
+    if not isinstance(data, dict) or type(data.get('available')) is not bool:
+        raise ValueError('Sai định dạng số liệu Docker')
+    status = data.get('status')
+    if status not in ('ok', 'partial', 'unavailable', 'not_configured', 'stale'):
+        raise ValueError('Trạng thái thu thập Docker không hợp lệ')
+    if not data['available']:
+        if status in ('ok', 'partial'):
+            raise ValueError('Trạng thái Docker không nhất quán')
+        return {**empty, 'status': status}
+    if status not in ('ok', 'partial'):
+        raise ValueError('Trạng thái Docker không nhất quán')
+    try:
+        stamp = datetime.fromisoformat(data['sampled_at'])
+        if stamp.tzinfo is None:
+            raise ValueError
+    except (KeyError, TypeError, ValueError):
+        raise ValueError('Thiếu thời gian đo Docker hợp lệ') from None
+    age = (datetime.now(timezone.utc) - stamp).total_seconds()
+    if not -10 <= age <= 90:
+        return {**empty, 'status': 'stale', 'sampled_at': stamp.isoformat()}
+    rows = data.get('containers')
+    if not isinstance(rows, list) or len(rows) > 32:
+        raise ValueError('Tối đa 32 container trong một mẫu')
+    total = data.get('total_containers')
+    if type(total) is not int or not len(rows) <= total <= 100000 or type(data.get('truncated')) is not bool:
+        raise ValueError('Số lượng container không hợp lệ')
+    if data['truncated'] != (total > len(rows)):
+        raise ValueError('Số lượng container bị giới hạn không nhất quán')
+    clean = []
+    ids = set()
+    for row in rows:
+        if not isinstance(row, dict) or not re.fullmatch(r'[a-f0-9]{12}', str(row.get('id', ''))):
+            raise ValueError('ID container không hợp lệ')
+        if row['id'] in ids:
+            raise ValueError('ID container bị trùng')
+        ids.add(row['id'])
+        name = row.get('name')
+        if not isinstance(name, str) or not 1 <= len(name) <= 100:
+            raise ValueError('Tên container không hợp lệ')
+        if row.get('state') not in ('running', 'exited', 'paused', 'restarting', 'dead', 'created', 'removing', 'unknown'):
+            raise ValueError('Trạng thái container không hợp lệ')
+        if row.get('health') not in ('healthy', 'unhealthy', 'starting', 'none'):
+            raise ValueError('Healthcheck container không hợp lệ')
+        cpu = number(row['cpu_percent'], 0, 409600) if row.get('cpu_percent') is not None else None
+        used = number(row['memory_used']) if row.get('memory_used') is not None else None
+        limit = number(row['memory_limit'], 1) if row.get('memory_limit') is not None else None
+        if (used is None) != (limit is None) or (used is not None and used > limit):
+            raise ValueError('RAM container không hợp lệ')
+        if row['state'] != 'running':
+            cpu = used = limit = None
+        # Whitelist counters; env, labels, commands and logs never reach Redis or the UI.
+        clean.append({'id': row['id'], 'name': name, 'state': row['state'], 'health': row['health'],
+                      'cpu_percent': cpu, 'memory_used': used, 'memory_limit': limit})
+    return {'available': True, 'status': status, 'sampled_at': stamp.isoformat(),
+            'total_containers': total, 'truncated': data['truncated'], 'containers': clean}
+
+
 def validate_metrics(data):
     if not isinstance(data, dict) or data.get('platform') != 'Linux' or data.get('scope') != 'guest_os':
         raise ValueError('Agent phải đo trực tiếp trong hệ điều hành Linux của máy ảo')
@@ -62,7 +124,7 @@ def validate_metrics(data):
                 'logical_cpus': int(number(data['logical_cpus'], 1, 4096)),
                 'uptime_seconds': int(number(data['uptime_seconds'])),
                 'ram': {'total': total, 'available': available, 'used_percent': round(100 * (1 - available / total), 1)},
-                'disks': clean_disks}
+                'disks': clean_disks, 'docker': validate_docker(data.get('docker'))}
     except (KeyError, TypeError, OverflowError) as exc:
         raise ValueError('Thiếu hoặc sai định dạng chỉ số máy ảo') from exc
 
@@ -91,6 +153,7 @@ def list_nodes(cache):
                 raw = cache.get('monitor:node:' + node_id)
                 if raw:
                     metrics = json.loads(raw)
+                    metrics['docker'] = validate_docker(metrics.get('docker'))
                     age = max(0, (datetime.now(timezone.utc) - datetime.fromisoformat(metrics['received_at'])).total_seconds())
                     node.update(metrics=metrics, age_seconds=round(age), status='offline' if age >= 180 else 'stale' if age >= 90 else 'online')
             except Exception:

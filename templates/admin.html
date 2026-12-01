@@ -226,6 +226,7 @@
     </section>
   </main>
 
+  <script src="{{ url_for('static', filename='vm-docker.js') }}"></script>
   <script>
     let currentPreset = 'today';
 
@@ -254,6 +255,10 @@
           const fresh = n.status === 'online';
           return `<article class="border rounded-xl p-4"><div class="flex flex-wrap justify-between gap-2"><h3 class="font-bold text-sm">${escapeHTML(n.name || n.id)}</h3><span class="text-xs ${fresh ? 'text-emerald-700' : 'text-amber-700'}">${escapeHTML(nodeStates[n.status] || n.status)}</span></div><p class="text-xs text-slate-500 mt-1">${escapeHTML(n.id)} · ${escapeHTML(n.owner || 'Chưa gán thành viên')} · ${escapeHTML(n.role || 'Chưa gán vai trò')}</p>${m ? `<p class="text-xs text-slate-500 mt-2">${escapeHTML(m.os_name)} · ${escapeHTML(m.virtualization)}</p><div class="grid grid-cols-2 gap-2 mt-3"><div class="rounded bg-slate-50 p-3 text-sm">CPU <strong>${escapeHTML(String(m.cpu_percent))}%</strong><p class="text-xs text-slate-500">${escapeHTML(String(m.logical_cpus))} vCPU</p></div><div class="rounded bg-slate-50 p-3 text-sm">RAM còn <strong>${gib(m.ram.available)}</strong><p class="text-xs text-slate-500">Tổng ${gib(m.ram.total)}</p></div></div>${m.disks.map(d=>`<p class="text-xs mt-2">Ổ ${escapeHTML(d.drive)}: còn <strong>${gib(d.free)}</strong> / ${gib(d.total)}</p>`).join('')}<p class="text-xs mt-3 ${fresh?'text-slate-500':'text-amber-700'}">Nhận lúc ${metricTime(m.received_at)}${fresh ? '' : ' · Mẫu cuối đã nhận, không phải số đo hiện tại'}</p>` : '<p class="text-sm text-slate-500 mt-3">Chưa có số liệu thật. Cần cài agent trong máy Ubuntu được phân công.</p>'}</article>`;
         }).join('') : '<p class="text-sm text-slate-500">Chưa đăng ký máy Ubuntu nào. Khi nhóm chốt các máy, mỗi máy được cấp cấu hình agent riêng; không dùng số liệu Windows thay thế.</p>';
+        // Each VM owns its Docker snapshot; never reuse the local Windows list here.
+        document.querySelectorAll('#vm-cards article').forEach((card, index) => {
+          if (nodes[index].metrics) card.insertAdjacentHTML('beforeend', renderVmDocker(nodes[index].metrics.docker, nodes[index].status === 'online'));
+        });
         document.getElementById('local-machine-title').textContent = host.display_name || 'Máy thử nghiệm cục bộ';
         updated.textContent = host.sampled_at ? `${host.stale ? 'Số liệu đã cũ · ' : 'Cập nhật · '}${metricTime(host.sampled_at)}` : (host.message || 'Chưa có số liệu');
         updated.className = `text-xs ${host.stale ? 'text-rose-600' : 'text-slate-500'}`;

@@ -123,7 +123,7 @@ class MonitorBot:
             if not nodes:
                 return '☁️ Các máy Ubuntu\nChưa có máy được đăng ký. Sẽ hiện riêng từng máy khi cài agent trong Ubuntu của thành viên. Số liệu Windows hiện tại chỉ là thử nghiệm.'
             names = {'online': 'đang gửi số liệu', 'stale': 'số liệu đã cũ', 'offline': 'mất tín hiệu', 'awaiting': 'chờ agent kết nối', 'disabled': 'tạm tắt', 'monitor_unavailable': 'chưa đọc được bộ lưu số liệu'}
-            return '☁️ Các máy Ubuntu\nChọn tên máy bên dưới để xem CPU, RAM và ổ đĩa của đúng máy đó.\n\n' + '\n'.join(f"• {n['name'] or n['id']} · {n['owner'] or 'chưa gán thành viên'} · {names.get(n['status'], n['status'])}" for n in nodes)
+            return '☁️ Các máy Ubuntu\nChọn tên máy bên dưới để xem CPU, RAM, ổ đĩa và container Docker của đúng máy đó.\n\n' + '\n'.join(f"• {n['name'] or n['id']} · {n['owner'] or 'chưa gán thành viên'} · {names.get(n['status'], n['status'])}" for n in nodes)
         stamp = snapshot.get('sampled_at')
         try:
             dt = datetime.fromisoformat(stamp)
@@ -142,6 +142,8 @@ class MonitorBot:
         if section == 'disks':
             return '💾 Dung lượng ổ đĩa\n' + '\n'.join(f"• {d['drive']} còn {gib(d['free'])} / {gib(d['total'])} · dùng {d['used_percent']}%" for d in snapshot.get('disks', [])) + footer
         if section == 'services':
+            if snapshot.get('environment') == 'cluster-hub':
+                return '⚙️ Dịch vụ Docker theo từng VM\nChọn Các máy Ubuntu → tên máy để xem trạng thái, CPU và RAM của các container trên máy đó. Không dùng danh sách container của hub thay cho máy khác.'
             docker = snapshot.get('docker', {})
             public = snapshot.get('public_web', {})
             web_status = '\n🌐 Web công khai: ' + ('truy cập được' if public.get('available') else 'không truy cập được') if public.get('configured') else '\nWeb công khai chưa cấu hình.'
@@ -190,6 +192,24 @@ class MonitorBot:
                       f"CPU đang dùng: {data['cpu_percent']}% · {data['logical_cpus']} vCPU",
                       f"RAM còn sẵn dùng: {gib(data['ram']['available'])} / {gib(data['ram']['total'])} ({data['ram']['used_percent']}% đang dùng)"]
             lines += [f"Ổ {d['drive']}: còn {gib(d['free'])} / {gib(d['total'])}" for d in data['disks']]
+            docker = data.get('docker', {})
+            if docker.get('available'):
+                lines.append('\nContainer Docker:')
+                if docker.get('status') == 'partial':
+                    lines.append('⚠️ Một số container chưa đo được CPU/RAM.')
+                for row in docker.get('containers', [])[:8]:
+                    cpu = str(row['cpu_percent']) + '%' if row.get('cpu_percent') is not None else '—'
+                    ram = (gib(row['memory_used']) + ' / ' + gib(row['memory_limit'])) if row.get('memory_used') is not None else '—'
+                    health = 'chưa có healthcheck' if row['health'] == 'none' else row['health']
+                    lines.append(f"• {row['name']}: {row['state']} ({health})\n  CPU {cpu} · RAM {ram}")
+                if not docker.get('containers'):
+                    lines.append('Không có container trên máy này.')
+                if docker.get('total_containers', 0) > 8:
+                    lines.append('Đang hiện 8/' + str(docker['total_containers']) + ' container; xem thêm trên Web.')
+                lines.append('CPU Docker 100% tương đương một vCPU.')
+            else:
+                status = docker.get('status', 'not_configured')
+                lines.append('Docker: ' + {'not_configured': 'chưa cài bộ đọc trên VM này.', 'stale': 'mẫu Docker đã cũ; kiểm tra timer.', 'unavailable': 'chưa đọc được Docker trên VM này.'}.get(status, 'chưa có số liệu.'))
             lines.append(f"Nhận số liệu cách đây: {node['age_seconds']} giây.")
             if node['status'] != 'online':
                 lines.append('⚠️ Đây là mẫu cuối cùng đã nhận, không phải số đo hiện tại.')

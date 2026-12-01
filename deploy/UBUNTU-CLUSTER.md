@@ -135,6 +135,8 @@ sudo systemctl status careerhub-vm-agent --no-pager
 
 Agent chạy trong Ubuntu của VM, ngoài Docker. Kiểm tra đồng hồ hệ thống đã đồng bộ; mẫu lệch quá 120 giây bị từ chối. Trang admin trên Web nhận số liệu qua Redis từ các agent.
 
+Installer mới cũng cài bộ đọc Docker riêng trên từng VM. Mỗi thẻ máy có danh sách container, healthcheck, CPU và RAM; xem [cách kiểm tra/cập nhật giám sát Docker](DOCKER-MONITORING.md). Máy đã cài agent bản cũ cần pull mã và chạy lại installer bằng `/etc/careerhub-monitor/node.json` như hướng dẫn đó.
+
 ## 7. Telegram và monitoring hub
 
 Chọn **một** máy làm hub: VM5 khi có 5 máy, hoặc VM1 khi có 4 máy. Đặt checkout ở `/opt/careerhub`, `.env` có `MONITOR_MODE=cluster`, `CAREERHUB_API=http://IP_WEB_THAT:8888` và đúng `ADMIN_API_KEY`.
