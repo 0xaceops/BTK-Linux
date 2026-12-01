@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 50" width="140" height="50">
+  <rect width="140" height="50" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+  <rect x="8" y="10" width="30" height="30" rx="6" fill="#00a859"/>
+  <path d="M16 17 L21 25 L16 33 M21 25 L28 17 M21 25 L28 33" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="46" y="30" fill="#0f172a" font-family="'Segoe UI', Roboto, sans-serif" font-weight="800" font-size="16" letter-spacing="0.5">KMS</text>
+  <text x="86" y="30" fill="#00a859" font-family="'Segoe UI', Roboto, sans-serif" font-weight="600" font-size="12">TECH</text>
+</svg>

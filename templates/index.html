@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A6 CareerHub - Cổng Việc Làm & Xu Hướng Thị Trường Lao Động AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="/static/cv-results.css">
+  <script src="/static/cv-results.js" defer></script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .nav-btn.active { color: #2563eb; font-weight: 600; border-bottom: 2px solid #2563eb; }
+    .filter-pill { transition: all 0.15s ease-in-out; }
+    .filter-pill.active { background-color: #1e293b; color: #ffffff; border-color: #1e293b; }
+    .job-card { transition: all 0.15s ease-in-out; }
+    .job-card:hover { border-color: #93c5fd; box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.05); }
+  </style>
+</head>
+<body class="bg-[#f8fafc] text-slate-800 min-h-screen flex flex-col antialiased">
+
+  <!-- ========================================== -->
+  <!-- NAVIGATION BAR (TỐI GIẢN, CHUẨN WEB THỰC TẾ) -->
+  <!-- ========================================== -->
+  <header class="bg-white border-b border-slate-200/80 sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="flex justify-between items-center h-16">
+        
+        <!-- Brand Logo & Name -->
+        <div class="flex items-center space-x-3 cursor-pointer" onclick="switchMainTab('jobs')">
+          <div class="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-base shadow-xs">
+            A6
+          </div>
+          <div>
+            <div class="font-bold text-slate-900 text-base leading-none">A6 CareerHub</div>
+            <div class="text-[11px] text-slate-400 mt-1">Việc làm & Phân tích thị trường AI</div>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs (Việc làm · Xu hướng thị trường · So khớp CV) -->
+        <nav class="hidden md:flex items-center space-x-1 sm:space-x-6 text-sm">
+          <button onclick="switchMainTab('jobs')" id="tab-nav-jobs" class="nav-btn active py-5 px-1 font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+            <span>💼 Việc làm</span>
+          </button>
+          <button onclick="switchMainTab('trends')" id="tab-nav-trends" class="nav-btn py-5 px-1 font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+            <span>📊 Xu hướng thị trường</span>
+            <span class="text-[10px] bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded font-semibold border border-emerald-200">Mới</span>
+          </button>
+          <button onclick="switchMainTab('cv')" id="tab-nav-cv" class="nav-btn py-5 px-1 font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+            <span>📄 AI So khớp CV</span>
+          </button>
+        </nav>
+
+        <!-- Right: Real-time update pill -->
+        <div class="flex items-center space-x-2">
+          <span class="inline-flex items-center gap-1.5 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            Dữ liệu trực tiếp
+          </span>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================== -->
+  <!-- TAB 1: TRANG TÌM KIẾM VIỆC LÀM (GỌN GÀNG, SẠCH SẼ, NHƯ WEB THẬT) -->
+  <!-- ============================================================== -->
+  <main id="page-jobs" class="flex-1 max-w-6xl mx-auto px-4 sm:px-6 py-6 w-full">
+    
+    <!-- Thanh tìm kiếm gọn gàng (Không banner rườm rà) -->
+    <div class="bg-white rounded-xl border border-slate-200/90 p-3.5 mb-5 shadow-xs">
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+        
+        <!-- Input từ khóa -->
+        <div class="sm:col-span-5">
+          <div class="relative">
+            <input id="filter-q" type="text" placeholder="Tìm vị trí, kỹ năng, công ty..." 
+                   onkeydown="if(event.key==='Enter') loadJobs()"
+                   class="w-full pl-3 pr-3 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-800 placeholder-slate-400 bg-slate-50/40">
+          </div>
+        </div>
+
+        <!-- Dropdown địa điểm -->
+        <div class="sm:col-span-3">
+          <select id="filter-province" onchange="loadJobs()" class="w-full py-2.5 px-3 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white text-slate-700">
+            <option value="all">Tất cả địa điểm</option>
+            <option value="Toàn quốc / Remote">🌐 Làm từ xa (Remote toàn quốc)</option>
+            <option value="Đà Nẵng">Đà Nẵng</option>
+            <option value="Hà Nội">Hà Nội</option>
+            <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
+            <option value="Cần Thơ">Cần Thơ</option>
+            <option value="Hải Phòng">Hải Phòng</option>
+          </select>
+        </div>
+
+        <!-- Dropdown ngành -->
+        <div class="sm:col-span-2">
+          <select id="filter-industry" onchange="loadJobs()" class="w-full py-2.5 px-3 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white text-slate-700">
+            <option value="all">Mọi ngành nghề</option>
+            <option value="it">Công nghệ & AI</option>
+            <option value="marketing">Marketing & Media</option>
+            <option value="sales">Kinh doanh & Bán hàng</option>
+            <option value="finance">Tài chính & Kế toán</option>
+            <option value="logistics">Logistics & XNK</option>
+          </select>
+        </div>
+
+        <!-- Nút Tìm kiếm -->
+        <div class="sm:col-span-2">
+          <button onclick="loadJobs()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg text-sm shadow-xs transition">
+            Tìm việc
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Bộ lọc nhanh 1-Click (Chỉ 5 nút cô đọng, nhẹ nhàng) -->
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-1">
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <button onclick="applyPillFilter('all', this)" class="filter-pill active px-3 py-1.5 rounded-lg border border-slate-800 font-medium">
+          Tất cả việc làm
+        </button>
+        <button onclick="applyPillFilter('ai_trainer', this)" class="filter-pill bg-white text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 font-medium hover:border-slate-300">
+          Đào tạo AI & Gán nhãn
+        </button>
+        <button onclick="applyPillFilter('remote', this)" class="filter-pill bg-white text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 font-medium hover:border-slate-300">
+          Remote (Lương USD)
+        </button>
+        <button onclick="applyPillFilter('intern', this)" class="filter-pill bg-white text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 font-medium hover:border-slate-300">
+          Sinh viên / Thực tập
+        </button>
+        <button onclick="applyPillFilter('security', this)" class="filter-pill bg-white text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 font-medium hover:border-slate-300">
+          An toàn thông tin
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2.5 text-xs text-slate-400">
+        <div>
+          Hiển thị <span id="job-count" class="font-bold text-slate-700">--</span> việc làm
+        </div>
+        <button onclick="loadJobs()" title="Làm mới danh sách" class="text-slate-500 hover:text-blue-600 transition flex items-center gap-1 font-medium bg-white px-2.5 py-1 rounded-md border border-slate-200 hover:border-blue-300 shadow-2xs">
+          <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span class="text-[11px]">Làm mới</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Danh sách việc làm (Thiết kế thanh thoát, màu hài hòa, không icon rườm rà) -->
+    <div id="job-grid" class="space-y-2.5">
+      <!-- Nạp bằng JavaScript -->
+    </div>
+    <div class="flex items-center justify-center gap-3 mt-5 text-sm"><button id="jobs-prev" onclick="loadJobs(currentJobsPage - 1)" class="border rounded-lg px-3 py-2 bg-white disabled:opacity-40" disabled>Trang trước</button><span id="jobs-page" class="text-slate-500">Trang 1</span><button id="jobs-next" onclick="loadJobs(currentJobsPage + 1)" class="border rounded-lg px-3 py-2 bg-white disabled:opacity-40" disabled>Trang sau</button></div>
+
+  </main>
+
+  <!-- ============================================================== -->
+  <!-- TAB 2: TRANG XU HƯỚNG THỊ TRƯỜNG LAO ĐỘNG (TRANG RIÊNG BIỆT) -->
+  <!-- ============================================================== -->
+  <main id="page-trends" class="flex-1 max-w-6xl mx-auto px-4 sm:px-6 py-6 w-full" style="display:none;">
+    
+    <!-- Tiêu đề trang -->
+    <div class="mb-6">
+      <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Xu hướng tuyển dụng</h2>
+      <p class="text-xs sm:text-sm text-slate-500 mt-1">
+        Thống kê từ các tin có ngày đăng gốc dưới 30 ngày.
+      </p>
+    </div>
+
+    <section class="bg-white border border-slate-200 rounded-xl p-4 mb-5">
+      <div class="flex flex-wrap items-center justify-between gap-3"><h3 class="font-bold text-sm">Dữ liệu hiện có</h3><select id="market-scope" aria-label="Phạm vi thị trường" onchange="loadMarketTrendsPage()" class="text-sm border rounded-lg p-2"><option value="vietnam">Việt Nam</option><option value="international">Quốc tế</option><option value="all">Tất cả thị trường</option></select></div>
+      <p id="coverage-notice" class="text-xs text-amber-800 mt-3"></p>
+      <div id="coverage-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3"></div>
+      <p id="coverage-details" class="text-xs text-slate-500 mt-3 leading-relaxed"></p>
+      <details id="coverage-methodology" class="mt-3 text-xs text-slate-600"><summary class="cursor-pointer font-semibold">Xem phạm vi và cách tính</summary><p id="coverage-missing" class="mt-3"></p><ul id="coverage-method" class="list-disc pl-4 space-y-2 mt-3 leading-relaxed"></ul><p class="mt-3">Tham khảo <a href="https://www.nso.gov.vn/lao-dong/" target="_blank" rel="noopener noreferrer" class="text-blue-600 underline">thống kê lao động chính thức</a>.</p></details>
+    </section>
+
+    <!-- 4 Khối tóm tắt nhanh -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+      <div class="bg-white p-4 rounded-xl border border-slate-200/80">
+        <div class="text-xs text-slate-500 font-medium">Tăng trưởng cao nhất</div>
+        <div id="kpi-growth" class="text-sm font-bold text-emerald-600 mt-1">Chưa đủ dữ liệu</div>
+        <div class="text-xs text-slate-500 mt-0.5">So sánh 30 ngày</div>
+      </div>
+      <div class="bg-white p-4 rounded-xl border border-slate-200/80">
+        <div class="text-xs text-slate-500 font-medium">An toàn thông tin</div>
+        <div id="kpi-security" class="text-sm font-bold text-blue-600 mt-1">Chưa đủ dữ liệu</div>
+        <div class="text-xs text-slate-500 mt-0.5">So sánh 30 ngày</div>
+      </div>
+      <div class="bg-white p-4 rounded-xl border border-slate-200/80">
+        <div class="text-xs text-slate-500 font-medium">Tin làm từ xa</div>
+        <div id="kpi-remote" class="text-xl font-bold text-indigo-600 mt-1">Chưa đủ dữ liệu</div>
+        <div class="text-xs text-slate-500 mt-0.5">Tỷ lệ trong mẫu</div>
+      </div>
+      <div class="bg-white p-4 rounded-xl border border-slate-200/80">
+        <div class="text-xs text-slate-500 font-medium">Giảm mạnh nhất</div>
+        <div id="kpi-decline" class="text-sm font-bold text-rose-600 mt-1">Chưa đủ dữ liệu</div>
+        <div class="text-xs text-slate-500 mt-0.5">So sánh 30 ngày</div>
+      </div>
+    </div>
+
+    <!-- BẢNG SO SÁNH TRỰC QUAN 2 CỘT (TĂNG TRƯỞNG VS GIẢM SÚT) - DỄ NHÌN NHẤT -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+      
+      <!-- Cột ngành TĂNG TRƯỞNG -->
+      <div class="bg-white p-5 rounded-xl border border-slate-200/80">
+        <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
+          <div class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <span>Ngành tăng số tin</span>
+          </div>
+          <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Tăng (%)</span>
+        </div>
+
+        <div class="space-y-3" id="list-trends-up">
+          <!-- Nạp bằng JS -->
+        </div>
+      </div>
+
+      <!-- Cột ngành GIẢM / BÃO HÒA -->
+      <div class="bg-white p-5 rounded-xl border border-slate-200/80">
+        <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
+          <div class="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            <span>Ngành giảm số tin</span>
+          </div>
+          <span class="text-xs font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded">Giảm (%)</span>
+        </div>
+
+        <div class="space-y-3" id="list-trends-down">
+          <!-- Nạp bằng JS -->
+        </div>
+      </div>
+
+    </div>
+
+    <!-- BIỂU ĐỒ SO SÁNH TỔNG QUAN & TỶ TRỌNG 4 NGUỒN CÀO -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="lg:col-span-2 bg-white p-5 rounded-xl border border-slate-200/80">
+        <div id="market-chart-title" class="font-bold text-sm text-slate-900 mb-1">Số tin trong mẫu theo nhóm ngành</div>
+        <div id="market-chart-description" class="text-xs text-slate-400 mb-4">Đếm tin trong phạm vi dữ liệu đã thu thập</div>
+        <div class="relative h-[320px] w-full">
+          <canvas id="marketBarChart"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-white p-5 rounded-xl border border-slate-200/80 flex flex-col justify-between">
+        <div>
+          <div class="font-bold text-sm text-slate-900 mb-1">Cơ cấu nguồn</div>
+          <div class="text-xs text-slate-400 mb-4">Tỷ trọng tin theo loại nguồn</div>
+          <div class="relative h-[200px] w-full flex items-center justify-center">
+            <canvas id="sourcesPieChart"></canvas>
+          </div>
+        </div>
+        <div id="source-share-list" class="pt-3 border-t border-slate-100 text-xs space-y-1 text-slate-500"></div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ============================================================== -->
+  <!-- TAB 3: TRANG AI SO KHỚP CV (ON-PREMISE NER & SIMILARITY) -->
+  <!-- ============================================================== -->
+  <main id="page-cv" class="flex-1 max-w-4xl mx-auto px-4 sm:px-6 py-6 w-full" style="display:none;">
+    <div class="bg-white p-6 rounded-xl border border-slate-200/80 mb-5">
+      <h2 class="text-lg font-bold text-slate-900">AI So Khớp CV & Phân Tích Khoảng Cách Kỹ Năng (Skill Gap)</h2>
+      <p class="text-xs text-slate-500 mt-1 mb-4">
+        Nhận diện kỹ năng và so khớp nội dung CV trên máy chủ nội bộ.
+      </p>
+
+      <div id="cv-dropzone" class="border-2 border-dashed border-slate-200 hover:border-blue-400 rounded-xl p-8 text-center bg-slate-50/50 transition cursor-pointer mb-4" onclick="document.getElementById('cv-file').click()">
+        <div class="text-3xl mb-2">📄</div>
+        <div class="text-sm font-semibold text-slate-800">Kéo thả file CV (PDF / DOCX) vào đây</div>
+        <div class="text-xs text-slate-400 mt-1">Hoặc bấm để tải file từ máy tính</div>
+        <input id="cv-file" type="file" accept=".pdf,.docx" class="hidden" onchange="uploadCV(this.files[0])">
+      </div>
+      <textarea id="cv-text" rows="3" placeholder="Hoặc dán nội dung CV tại đây" class="w-full border border-slate-200 rounded-lg p-3 text-xs mb-2"></textarea>
+      <button id="cv-submit" onclick="matchCVText()" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs mb-4 disabled:opacity-50">Phân tích CV</button>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="text-slate-500 font-medium">Hoặc thử nhanh với CV mẫu:</span>
+        <button onclick="runSampleCV('security')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg transition font-medium">
+          Mẫu CV An toàn thông tin (Red Team / Pentest)
+        </button>
+        <button onclick="runSampleCV('ai')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg transition font-medium">
+          Mẫu CV Đào tạo AI & Ngôn ngữ
+        </button>
+      </div>
+    </div>
+
+    <!-- Kết quả so khớp CV -->
+    <div id="cv-result-card" class="bg-white p-5 sm:p-6 rounded-xl border border-slate-200/80" style="display:none;" aria-live="polite">
+      <div class="flex flex-col sm:flex-row items-center gap-5 pb-5 border-b border-slate-100 mb-5">
+        <div class="w-20 h-20 rounded-full border-4 border-blue-600 flex flex-col items-center justify-center shrink-0">
+          <span id="cv-score" class="text-2xl font-bold text-blue-600 leading-none">--</span>
+          <span class="text-[10px] text-slate-400 mt-0.5">Cao nhất</span>
+        </div>
+        <div>
+          <span id="cv-engine" class="cv-engine">Xử lý nội bộ</span>
+          <h4 class="font-bold text-slate-900 text-base mt-2">Kết quả đối chiếu CV</h4>
+          <p id="cv-verdict" class="text-xs text-slate-600 mt-1"></p>
+          <p class="text-[11px] text-slate-400 mt-1">Điểm tương đồng nội dung, không phải xác suất trúng tuyển.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+        <div class="cv-skill-panel">
+          <span class="font-semibold text-emerald-700">Kỹ năng nhận diện từ CV</span>
+          <div id="cv-skills-have" class="flex flex-wrap gap-1.5 mt-2"></div>
+        </div>
+        <div class="cv-skill-panel">
+          <span class="font-semibold text-slate-700">Kỹ năng cần đối chiếu thêm</span>
+          <p class="text-[11px] text-slate-400 mt-1">Từ các việc gợi ý, chưa nhận diện trong CV.</p>
+          <div id="cv-skills-gap" class="flex flex-wrap gap-1.5 mt-2"></div>
+        </div>
+      </div>
+      <section class="cv-matches-section" aria-labelledby="cv-matches-title">
+        <div class="cv-matches-heading"><div><h3 id="cv-matches-title">Việc làm phù hợp</h3><p id="cv-matches-caption">Xếp hạng theo độ tương đồng nội dung CV.</p></div><span id="cv-match-count" class="cv-count"></span></div>
+        <div id="cv-matched-jobs" class="cv-match-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ============================================================== -->
+  <!-- MODAL XEM CHI TIẾT CÔNG VIỆC (ĐẦY ĐỦ THÔNG TIN KHI CẦN XEM) -->
+  <!-- ============================================================== -->
+  <div id="job-modal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4" style="display:none;">
+    <div class="bg-white w-full max-w-2xl rounded-2xl border border-slate-200 shadow-xl max-h-[90vh] flex flex-col overflow-hidden">
+      
+      <!-- Modal Header -->
+      <div class="p-5 border-b border-slate-100 flex justify-between items-start">
+        <div class="flex gap-3.5 items-center">
+          <div class="w-12 h-12 rounded-xl bg-white border border-slate-200 p-1.5 flex items-center justify-center shrink-0">
+            <img id="modal-logo" src="" alt="" class="max-h-full max-w-full object-contain" onerror="this.onerror=null; this.src='/static/logos/default.svg';">
+          </div>
+          <div>
+            <h3 id="modal-title" class="font-bold text-slate-900 text-base leading-snug">--</h3>
+            <div id="modal-company" class="text-xs text-slate-600 mt-0.5 font-medium">--</div>
+          </div>
+        </div>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold p-1">✕</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 overflow-y-auto space-y-4 text-xs text-slate-600 leading-relaxed">
+        
+        <!-- Summary Strip -->
+        <div class="flex flex-wrap items-center gap-2 pb-3.5 border-b border-slate-100 text-xs">
+          <span id="modal-salary" class="font-semibold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-md">--</span>
+          <span id="modal-location" class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md">--</span>
+          <span id="modal-level" class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md">--</span>
+          <span id="modal-source" class="text-slate-400 py-1 ml-auto text-[11px]">Nguồn: --</span>
+        </div>
+
+        <div id="modal-description-box" style="display:none;"><h4 class="font-bold text-slate-900 text-xs uppercase tracking-wide mb-2">Mô tả công việc:</h4><p id="modal-description" class="whitespace-pre-line text-slate-700"></p></div>
+        <p id="modal-detail-note" class="text-xs text-slate-400" style="display:none;">Đang hiển thị các ý chính. Xem nội dung đầy đủ tại bài đăng gốc.</p>
+        <!-- Trách nhiệm chính -->
+        <div id="modal-resp-box">
+          <h4 class="font-bold text-slate-900 text-xs uppercase tracking-wide mb-2">Mô tả công việc:</h4>
+          <ul id="modal-resp" class="list-disc pl-4 space-y-1.5 text-slate-700 text-xs leading-relaxed"></ul>
+        </div>
+
+        <!-- Yêu cầu ứng viên -->
+        <div id="modal-req-box">
+          <h4 class="font-bold text-slate-900 text-xs uppercase tracking-wide mb-2">Yêu cầu ứng viên:</h4>
+          <ul id="modal-req" class="list-disc pl-4 space-y-1.5 text-slate-700 text-xs leading-relaxed"></ul>
+        </div>
+
+        <!-- Quyền lợi -->
+        <div id="modal-bene-box">
+          <h4 class="font-bold text-slate-900 text-xs uppercase tracking-wide mb-2">Quyền lợi:</h4>
+          <ul id="modal-bene" class="list-disc pl-4 space-y-1.5 text-slate-700 text-xs leading-relaxed"></ul>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="p-4 bg-slate-50 border-t border-slate-100 flex justify-between items-center">
+        <span class="text-[11px] text-slate-400">Xem thông tin đầy đủ tại bài đăng gốc</span>
+        <div class="flex gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 font-medium text-xs">
+            Đóng
+          </button>
+          <a id="modal-apply-btn" href="#" target="_blank" class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-xs transition">
+            Nộp đơn / Xem bài đăng gốc ↗
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- JAVASCRIPT XỬ LÝ (TỐI GIẢN, KHÔNG LỖI, PHẢN HỒI TỨC THÌ) -->
+  <!-- ============================================================== -->
+  <script>
+    let currentTag = 'all';
+    let allJobs = [];
+    let barChartInstance = null;
+    let pieChartInstance = null;
+    const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const safeURL = value => { try { const u = new URL(value, location.origin); return ['https:', 'http:'].includes(u.protocol) ? u.href : '#'; } catch { return '#'; } };
+
+    // Chuyển đổi giữa các tab lớn (Việc làm · Xu hướng thị trường · So khớp CV)
+    function switchMainTab(tab) {
+      const tabs = ['jobs', 'trends', 'cv'];
+      tabs.forEach(t => {
+        const page = document.getElementById(`page-${t}`);
+        const nav = document.getElementById(`tab-nav-${t}`);
+        if (page) page.style.display = (t === tab) ? 'block' : 'none';
+        if (nav) {
+          if (t === tab) {
+            nav.classList.add('active');
+          } else {
+            nav.classList.remove('active');
+          }
+        }
+      });
+
+      if (tab === 'trends') {
+        loadMarketTrendsPage();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Áp dụng bộ lọc 1-Click
+    function applyPillFilter(tag, btn) {
+      currentTag = tag;
+      document.querySelectorAll('.filter-pill').forEach(p => {
+        p.className = 'filter-pill bg-white text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 font-medium hover:border-slate-300';
+      });
+      if (btn) {
+        btn.className = 'filter-pill active px-3 py-1.5 rounded-lg border border-slate-800 font-medium';
+      }
+      loadJobs();
+    }
+
+    // Tải danh sách công việc
+    let currentJobsPage = 1;
+    async function loadJobs(page = 1) {
+      const q = document.getElementById('filter-q').value;
+      const province = document.getElementById('filter-province').value;
+      const industry = document.getElementById('filter-industry').value;
+
+      try {
+        const res = await fetch(`/api/jobs?q=${encodeURIComponent(q)}&province=${encodeURIComponent(province)}&industry=${encodeURIComponent(industry)}&tag=${encodeURIComponent(currentTag)}&page=${Math.max(1,page)}&limit=50`);
+        const data = await res.json();
+        allJobs = data.jobs;
+        currentJobsPage = Math.max(1,page);
+        document.getElementById('job-count').textContent = data.total ? `${(currentJobsPage-1)*50+1}–${(currentJobsPage-1)*50+data.jobs.length} / ${data.total}` : '0';
+        document.getElementById('jobs-page').textContent = `Trang ${currentJobsPage} / ${Math.max(1,Math.ceil(data.total/50))}`;
+        document.getElementById('jobs-prev').disabled = currentJobsPage <= 1;
+        document.getElementById('jobs-next').disabled = currentJobsPage*50 >= data.total;
+
+        const grid = document.getElementById('job-grid');
+        if (data.jobs.length === 0) {
+          grid.innerHTML = '<div class="text-center py-10 bg-white rounded-xl border border-slate-200 text-xs text-slate-400">Không có công việc nào khớp với bộ lọc hiện tại.</div>';
+          return;
+        }
+
+        grid.innerHTML = data.jobs.map(j => {
+          const isUSD = j.salary_display && j.salary_display.includes('$');
+          const isAI = j.sub_industry === 'ai_training' || (j.skills && j.skills.some(s => s.toLowerCase().includes('ai') || s.toLowerCase().includes('rlhf')));
+          const isRemote = j.province.includes('Remote') || j.job_type === 'remote';
+
+          return `
+            <div onclick="openModal(${j.id})" 
+                 class="job-card bg-white rounded-xl border border-slate-200/80 p-4 cursor-pointer flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              
+              <!-- Left: Logo & Job Info -->
+              <div class="flex gap-3.5 items-start">
+                <div class="w-11 h-11 rounded-lg bg-white border border-slate-200/90 p-1 flex items-center justify-center shrink-0 overflow-hidden">
+                  <img src="${escapeHTML(safeURL(j.logo_url || '/static/logos/default.svg'))}" 
+                       alt="${escapeHTML(j.company)}" 
+                       class="max-h-full max-w-full object-contain" onerror="this.onerror=null; this.src='/static/logos/default.svg';">
+                </div>
+
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="font-semibold text-slate-900 text-sm hover:text-blue-600 transition leading-snug">
+                      ${escapeHTML(j.title)}
+                    </h3>
+                    ${j.is_demo ? `<span class="text-[10px] bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded border border-amber-200">Dữ liệu mẫu</span>` : ''}
+                    ${isAI ? `<span class="text-[10px] bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded font-medium border border-indigo-200/60">Đào tạo AI</span>` : ''}
+                    ${isUSD ? `<span class="text-[10px] bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded font-medium border border-emerald-200/60">Lương USD</span>` : ''}
+                  </div>
+
+                  <div class="text-xs text-slate-500 mt-1">
+                    <span class="font-medium text-slate-700">${escapeHTML(j.company)}</span> · 
+                    <span>${escapeHTML(j.province)}</span>
+                  </div>
+
+                  <!-- Salary & Tags -->
+                  <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                    <span class="text-xs font-semibold ${isUSD ? 'text-emerald-700' : 'text-blue-600'}">
+                      ${escapeHTML(j.salary_display)}
+                    </span>
+                    <span class="text-slate-300">·</span>
+                    ${j.skills.slice(0, 3).map(s => `<span class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 px-1.5 py-0.2 rounded">${escapeHTML(s)}</span>`).join('')}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right: Clean posted time (Hài hòa với nền, KHÔNG ICON, KHÔNG KHUNG XÁM) & Action -->
+              <div class="flex sm:flex-col items-end justify-between w-full sm:w-auto gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                <div class="text-xs text-slate-400 font-normal">
+                  ${escapeHTML(j.posted_ago)}
+                </div>
+                <div class="flex items-center gap-2">
+                  <button onclick="event.stopPropagation(); openModal(${j.id});" class="text-xs text-slate-600 hover:text-slate-900 hover:underline font-medium">
+                    Chi tiết
+                  </button>
+                  <a href="${escapeHTML(safeURL(j.apply_url))}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" 
+                     class="text-xs bg-blue-600 hover:bg-blue-700 text-white font-medium px-3 py-1.5 rounded-lg transition shadow-2xs">
+                    Ứng tuyển
+                  </a>
+                </div>
+              </div>
+
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        console.error("Lỗi nạp việc làm:", e);
+      }
+    }
+
+    // Hàm làm sạch ký tự bullet / dấu gạch đầu dòng để tránh double bullet (• •)
+    function cleanBulletText(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/^[\s\u00a0•●·\-\*\–\—]+/, '')
+        .replace(/^\d+[\.\)\-]\s*/, '')
+        .trim();
+    }
+
+    function isHeaderOrJunk(str) {
+      if (!str) return true;
+      const s = str.trim().toLowerCase();
+      const junk = [
+        'mô tả công việc:', 'mô tả công việc', 'job description', 'key responsibilities of this role',
+        'trách nhiệm chính:', 'trách nhiệm chính', 'yêu cầu ứng viên', 'job requirements',
+        'professional experience/qualifications', 'preferred certifications',
+        'quyền lợi được hưởng', 'quyền lợi ứng viên', 'phúc lợi:', 'phúc lợi',
+        'working time and benefits', 'company background/culture', 'about the team',
+        'must:', 'preferable:', 'you likely have:', 'nice to have', 'why this role matters',
+        'interview process', 'a note on ai', 'why carrot?', 'fraud and security notice:',
+        'chúng tôi tìm kiếm các ứng viên:', 'bạn sẽ phụ trách:', '1. mục tiêu công việc',
+        '2. mô tả công việc', 'yêu cầu cv ứng viên:', 'điều bạn nhận được', 'phù hợp với ai',
+        'cụ thể công việc:', 'về chuyên môn, ứng viên cần thành thạo digital marketing',
+        'gia lai', 'thành phố hồ chí minh', 'hà nội', 'đà nẵng'
+      ];
+      if (junk.includes(s) || s.length < 5) return true;
+      if (junk.some(j => s.startsWith(j))) return true;
+      return false;
+    }
+
+    // Modal xem JD chi tiết (Chuẩn mực giao diện tuyển dụng: Trách nhiệm · Yêu cầu · Quyền lợi)
+    function openModal(id, suppliedJob = null) {
+      const job = suppliedJob || allJobs.find(j => j.id === id);
+      if (!job) return;
+
+      const mLogo = document.getElementById('modal-logo');
+      mLogo.onerror = function() { this.onerror = null; this.src = '/static/logos/default.svg'; };
+      mLogo.src = job.logo_url || '/static/logos/default.svg';
+      document.getElementById('modal-title').textContent = job.title;
+      document.getElementById('modal-company').textContent = `${job.company} · ${job.address || job.province}`;
+      document.getElementById('modal-salary').textContent = job.salary_display;
+      document.getElementById('modal-location').textContent = job.province;
+      const lvl = (!job.level || job.level === 'unspecified') ? 'Đa cấp bậc' : `Cấp bậc: ${job.level}`;
+      document.getElementById('modal-level').textContent = lvl;
+      document.getElementById('modal-source').textContent = `Nguồn: ${job.source}${job.is_demo ? ' · Dữ liệu mẫu' : ''}`;
+
+      let shortened = false;
+      const compact = value => {
+        const text = cleanBulletText(value);
+        if (text.length <= 600) return text;
+        shortened = true;
+        const cut = text.slice(0, 600);
+        const boundary = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('; '));
+        return (boundary > 250 ? cut.slice(0, boundary + 1) : cut.slice(0, cut.lastIndexOf(' '))) + '…';
+      };
+      const groups = {
+        responsibilities: Array.isArray(job.responsibilities) ? job.responsibilities : [],
+        requirements: Array.isArray(job.requirements) ? job.requirements : [],
+        benefits: Array.isArray(job.benefits) ? job.benefits : []
+      };
+      if (!Object.values(groups).some(values => values.length)) {
+        // No recognized headings: keep source sentences as description bullets.
+        const sentences = String(job.description || '').split(/(?<=[.!?])\s+|\n+|[•●]/).map(v => v.trim()).filter(Boolean);
+        const important = /responsibilit|you will|you'll|experience|requirement|qualification|salary|manage|develop|design|support|nhiệm vụ|kinh nghiệm|yêu cầu|thực hiện/i;
+        groups.responsibilities = sentences.map((value, index) => ({value, index, score: important.test(value) ? 1 : 0})).sort((a,b) => b.score-a.score || a.index-b.index).slice(0,8).sort((a,b) => a.index-b.index).map(v => v.value);
+        if (sentences.length > 8) shortened = true;
+      }
+      [['responsibilities', 'resp'], ['requirements', 'req'], ['benefits', 'bene']].forEach(([field, target]) => {
+        const headings = /^(yêu cầu(?: công việc| ứng viên)?|quyền lợi(?: ứng viên)?|phúc lợi|mô tả công việc|requirements|benefits|responsibilities)\s*:?[\s]*$/i;
+        const values = [...new Set(groups[field].map(cleanBulletText).filter(v => v && !headings.test(v)))];
+        if (values.length > 8) shortened = true;
+        const visible = values.slice(0,8).map(compact);
+        document.getElementById(`modal-${target}`).innerHTML = visible.length ? visible.map(v => `<li>${escapeHTML(v)}</li>`).join('') : '<li class="list-none text-slate-400">Bài đăng gốc chưa nêu riêng mục này.</li>';
+        document.getElementById(`modal-${target}-box`).style.display = 'block';
+      });
+      document.getElementById('modal-description-box').style.display = 'none';
+      document.getElementById('modal-detail-note').style.display = shortened ? 'block' : 'none';
+
+      document.getElementById('modal-apply-btn').href = safeURL(job.apply_url);
+      document.getElementById('job-modal').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('job-modal').style.display = 'none';
+    }
+
+    // ==========================================
+    // TRANG XU HƯỚNG THỊ TRƯỜNG (DỄ SO SÁNH, GỌN GÀNG)
+    // ==========================================
+    async function loadMarketTrendsPage() {
+      try {
+        const scope = document.getElementById('market-scope').value;
+        const res = await fetch('/api/market/trends?market=' + encodeURIComponent(scope));
+        const data = await res.json();
+        if (!data.success) return;
+        const coverage = data.coverage;
+        document.getElementById('coverage-notice').textContent = 'Mẫu dữ liệu chưa đại diện toàn thị trường lao động.';
+        document.getElementById('coverage-stats').innerHTML = [['Tin tuyển dụng',coverage.sample_jobs],['Doanh nghiệp',coverage.employers],['Website nguồn',coverage.source_domains],['Nhóm ngành',coverage.industry_groups_with_data + '/' + coverage.industry_groups_configured]].map(([name,value])=>`<div class="bg-slate-50 rounded-lg p-3"><div class="text-xs text-slate-500">${escapeHTML(name)}</div><div class="text-lg font-bold">${escapeHTML(String(value))}</div></div>`).join('');
+        document.getElementById('coverage-details').textContent = `Nguồn lớn nhất: ${coverage.dominant_source_percent}% · Lịch sử so sánh: ${coverage.comparable_days} ngày`;
+        document.getElementById('coverage-missing').textContent = coverage.missing_industries.length ? 'Chưa có tin: ' + coverage.missing_industries.join(', ') + '.' : 'Đã có tin ở tất cả nhóm ngành.';
+        document.getElementById('coverage-method').innerHTML = [
+          'Chỉ tính tin đăng dưới 30 ngày theo ngày gốc; không dùng ngày crawl.',
+          `Quan sát: ${coverage.history_days} ngày; cùng nguồn và cách tính hiện tại: ${coverage.comparable_days} ngày.`,
+          coverage.sampling_limits,
+          'Khử trùng: ' + coverage.deduplication,
+          `${coverage.sources_requiring_access} nguồn cần quyền truy cập. Tin quốc tế trong kho: ${coverage.international_jobs}; chưa rõ thị trường: ${coverage.unknown_market_jobs}.`
+        ].map(line => `<li>${escapeHTML(line)}</li>`).join('');
+        document.getElementById('kpi-growth').textContent = data.stats.growth_leader;
+        document.getElementById('kpi-security').textContent = data.stats.security_growth;
+        document.getElementById('kpi-remote').textContent = data.stats.remote_ratio;
+        document.getElementById('kpi-decline').textContent = data.stats.decline_leader;
+        document.getElementById('source-share-list').innerHTML = data.sources_share.map(s => `<div class="flex justify-between"><span>${escapeHTML(s.source)}</span><span>${s.percent}%</span></div>`).join('');
+
+        // 1. Phân loại 2 cột Tăng vs Giảm
+        const hasGrowth = data.industries.some(i => i.growth !== null);
+        const upList = data.industries.filter(i => i.growth !== null && i.growth > 0);
+        const downList = data.industries.filter(i => i.growth !== null && i.growth < 0);
+
+        const upContainer = document.getElementById('list-trends-up');
+        upContainer.innerHTML = upList.length ? upList.map(item => `
+          <div class="flex items-center justify-between text-xs py-1.5 border-b border-slate-50 last:border-0">
+            <div>
+              <div class="font-semibold text-slate-800">${escapeHTML(item.name)}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">Trung vị dải lương công bố: ${escapeHTML(item.avg_salary)}</div>
+            </div>
+            <div class="text-right">
+              <span class="font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded text-xs">${item.growth === null ? 'Chưa đủ dữ liệu' : '+' + item.growth + '%'}</span>
+            </div>
+          </div>
+        `).join('') : `<p class="text-xs text-slate-500">${hasGrowth ? 'Chưa ghi nhận ngành tăng số tin.' : 'Chưa đủ dữ liệu so sánh 30 ngày.'}</p>`;
+
+        const downContainer = document.getElementById('list-trends-down');
+        downContainer.innerHTML = downList.length ? downList.map(item => `
+          <div class="flex items-center justify-between text-xs py-1.5 border-b border-slate-50 last:border-0">
+            <div>
+              <div class="font-semibold text-slate-800">${escapeHTML(item.name)}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${escapeHTML(item.badge || 'Giảm tuyển dụng')}</div>
+            </div>
+            <div class="text-right">
+              <span class="font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded text-xs">${item.growth}%</span>
+            </div>
+          </div>
+        `).join('') : `<p class="text-xs text-slate-500">${hasGrowth ? 'Chưa ghi nhận ngành giảm số tin.' : 'Chưa đủ dữ liệu so sánh 30 ngày.'}</p>`;
+
+        // 2. Vẽ biểu đồ Bar ngang gọn gàng
+        const chartIndustries = data.industries.filter(i => hasGrowth ? i.growth !== null : i.count > 0);
+        document.getElementById('market-chart-title').textContent = hasGrowth ? 'Biến động số tin (%)' : 'Số tin theo ngành';
+        document.getElementById('market-chart-description').textContent = hasGrowth ? 'So sánh 30 ngày, cùng nguồn và cách tính.' : 'Số tin hiện có; chưa đủ dữ liệu so sánh.';
+        if (barChartInstance) barChartInstance.destroy();
+        const ctx1 = document.getElementById('marketBarChart').getContext('2d');
+        barChartInstance = new Chart(ctx1, {
+          type: 'bar',
+          data: {
+            labels: chartIndustries.map(i => i.name.split('(')[0].trim()),
+            datasets: [{
+              label: hasGrowth ? 'Biến động trong mẫu (%)' : 'Số tin trong mẫu',
+              data: chartIndustries.map(i => hasGrowth ? i.growth : i.count),
+              backgroundColor: chartIndustries.map(i => !hasGrowth ? '#2563eb' : i.growth >= 0 ? '#10B981' : '#F43F5E'),
+              borderRadius: 4
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => hasGrowth ? ` Biến động trong mẫu: ${ctx.raw > 0 ? '+' : ''}${ctx.raw}%` : ` ${ctx.raw} tin trong mẫu`
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { color: '#f1f5f9' },
+                ticks: { callback: v => hasGrowth ? (v > 0 ? '+' : '') + v + '%' : v, font: { size: 10 } }
+              },
+              y: {
+                grid: { display: false },
+                ticks: { font: { size: 11, family: "'Plus Jakarta Sans', sans-serif" }, color: '#334155' }
+              }
+            }
+          }
+        });
+
+        // 3. Tỷ trọng nguồn thực tế, không giả định các loại nguồn bằng nhau.
+        if (pieChartInstance) pieChartInstance.destroy();
+        const ctx2 = document.getElementById('sourcesPieChart').getContext('2d');
+        pieChartInstance = new Chart(ctx2, {
+          type: 'doughnut',
+          data: {
+            labels: data.sources_share.map(s => s.source),
+            datasets: [{
+              data: data.sources_share.map(s => s.percent),
+              backgroundColor: ['#2563EB', '#0284C7', '#10B981', '#6366F1'],
+              borderWidth: 2,
+              borderColor: '#ffffff'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }
+            },
+            cutout: '70%'
+          }
+        });
+
+      } catch (e) {
+        console.error("Lỗi vẽ trang thị trường:", e);
+      }
+    }
+
+    // ==========================================
+    // TRANG SO KHỚP CV NỘI BỘ
+    // ==========================================
+    let cvRequestNumber = 0;
+    async function openCVJob(id) {
+      try {
+        const res = await fetch('/api/job/' + encodeURIComponent(id));
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Không tải được chi tiết công việc');
+        openModal(id, data.job);
+      } catch (error) { alert(error.message); }
+    }
+    async function submitCV(body, multipart = false) {
+      const requestNumber = ++cvRequestNumber;
+      const card = document.getElementById('cv-result-card');
+      card.style.display = 'block';
+      card.setAttribute('aria-busy','true');
+      document.getElementById('cv-submit').disabled = true;
+      document.getElementById('cv-score').textContent = '—';
+      document.getElementById('cv-engine').textContent = 'Xử lý nội bộ';
+      document.getElementById('cv-verdict').textContent = 'Đang phân tích trên máy chủ nội bộ...';
+      document.getElementById('cv-skills-have').replaceChildren();
+      document.getElementById('cv-skills-gap').replaceChildren();
+      document.getElementById('cv-match-count').textContent = '';
+      document.getElementById('cv-matches-caption').textContent = 'Đang đối chiếu nội dung CV…';
+      CVResults.loading(document.getElementById('cv-matched-jobs'));
+      try {
+        const res = await fetch('/api/match-cv', {method: 'POST', headers: multipart ? {} : {'Content-Type': 'application/json'}, body: multipart ? body : JSON.stringify(body)});
+        const data = await res.json();
+        if (requestNumber !== cvRequestNumber) return;
+        if (!res.ok) throw new Error(data.message || data.error || 'Không thể phân tích CV');
+        document.getElementById('cv-score').textContent = data.score + '%';
+        document.getElementById('cv-engine').textContent = data.engine === 'local_embedding' ? 'Nội bộ · So khớp ngữ nghĩa' : 'Nội bộ · Đối chiếu từ khóa';
+        document.getElementById('cv-verdict').textContent = data.advice;
+        document.getElementById('cv-skills-have').innerHTML = data.skills_detected.map(s => `<span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-medium">${escapeHTML(s)}</span>`).join('');
+        document.getElementById('cv-skills-gap').innerHTML = data.missing_skills.map(s => `<span class="bg-slate-50 text-slate-600 border border-slate-200 px-2 py-0.5 rounded font-medium">${escapeHTML(s)}</span>`).join('');
+        document.getElementById('cv-matches-caption').textContent = `Xếp hạng theo nội dung CV${Number.isInteger(data.jobs_compared) ? ' trong ' + data.jobs_compared + ' tin đã đối chiếu' : ''}.`;
+        document.getElementById('cv-match-count').textContent = data.matched_jobs.length + ' gợi ý';
+        CVResults.render(document.getElementById('cv-matched-jobs'),data.matched_jobs,{onDetail:openCVJob});
+      } catch (e) {
+        if (requestNumber !== cvRequestNumber) return;
+        document.getElementById('cv-verdict').textContent = e.message;
+        document.getElementById('cv-matches-caption').textContent = 'Chưa có kết quả mới.';
+        CVResults.empty(document.getElementById('cv-matched-jobs'),'Chưa thể tải gợi ý. Bạn có thể bấm Phân tích CV để thử lại.');
+      } finally {
+        if (requestNumber === cvRequestNumber) {
+          card.setAttribute('aria-busy','false');
+          document.getElementById('cv-submit').disabled = false;
+        }
+      }
+    }
+    function matchCVText() { submitCV({cv_text: document.getElementById('cv-text').value}); }
+    function uploadCV(file) { if (file) { const data = new FormData(); data.append('file', file); submitCV(data, true); } }
+    function runSampleCV(type) {
+      const sample = type === 'security' ? 'Sinh viên an toàn thông tin. Dự án Web Pentest với Burp Suite, OWASP Top 10, Python và Linux.' : 'Sinh viên ngôn ngữ. Kinh nghiệm AI Training, Data Labeling, NLP, Fact-Checking và Tiếng Anh.';
+      document.getElementById('cv-text').value = sample;
+      submitCV({cv_text: sample});
+    }
+    // Khởi chạy khi load trang
+    window.addEventListener('DOMContentLoaded', () => {
+      loadJobs();
+      fetch('/api/industries').then(r=>r.json()).then(data=>{
+        const picker = document.getElementById('filter-industry');
+        picker.innerHTML = '<option value="all">Mọi ngành nghề</option>' + data.industries.map(i=>`<option value="${escapeHTML(i.id)}">${escapeHTML(i.name)}</option>`).join('');
+      });
+      fetch('/api/provinces').then(r => r.json()).then(data => {
+        const select = document.getElementById('filter-province');
+        const current = select.value;
+        select.innerHTML = '<option value="all">Tất cả địa điểm</option>' + data.provinces.map(p => `<option value="${escapeHTML(p)}">${escapeHTML(p)}</option>`).join('');
+        select.value = current;
+      }).catch(() => {});
+      const dropzone = document.getElementById('cv-dropzone');
+      dropzone.addEventListener('dragover', event => { event.preventDefault(); dropzone.classList.add('border-blue-400'); });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('border-blue-400'));
+      dropzone.addEventListener('drop', event => { event.preventDefault(); dropzone.classList.remove('border-blue-400'); uploadCV(event.dataTransfer.files[0]); });
+
+      // Tự động kiểm tra và nhảy thêm việc làm mới mỗi 15 giây
+      setInterval(() => {
+        const modal = document.getElementById('job-modal');
+        const jobsPage = document.getElementById('page-jobs');
+        if (jobsPage && jobsPage.style.display !== 'none' && (!modal || modal.style.display === 'none')) {
+          loadJobs();
+        }
+      }, 15000);
+    });
+  </script>
+
+</body>
+</html>

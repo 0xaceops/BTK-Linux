@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 50" width="140" height="50">
+  <rect width="140" height="50" rx="6" fill="#0f172a"/>
+  <g transform="translate(12, 10)">
+    <circle cx="15" cy="15" r="11" fill="#f97316"/>
+    <circle cx="15" cy="15" r="5" fill="#ffffff"/>
+    <text x="35" y="21" fill="#ffffff" font-family="'Segoe UI', Roboto, sans-serif" font-weight="800" font-size="16" letter-spacing="-0.5">Outlier<tspan fill="#f97316">.ai</tspan></text>
+  </g>
+</svg>

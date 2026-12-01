@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 50" width="140" height="50">
+  <rect width="140" height="50" rx="6" fill="#ffffff"/>
+  <g transform="translate(12, 10)">
+    <circle cx="15" cy="15" r="13" fill="#0066b2"/>
+    <ellipse cx="15" cy="15" rx="14" ry="5" fill="none" stroke="#ffffff" stroke-width="2" transform="rotate(-30 15 15)"/>
+    <circle cx="15" cy="15" r="4.5" fill="#ffffff"/>
+    <text x="36" y="22" fill="#0066b2" font-family="'Segoe UI', Roboto, sans-serif" font-weight="900" font-size="20">VNPT</text>
+  </g>
+</svg>

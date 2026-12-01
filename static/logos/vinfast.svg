@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 50" width="140" height="50">
+  <rect width="140" height="50" rx="6" fill="#ffffff"/>
+  <g transform="translate(10, 8)">
+    <!-- Winged V -->
+    <path d="M2,6 L14,24 L26,6 L21,6 L14,17 L7,6 Z" fill="#1e293b"/>
+    <path d="M6,6 L14,20 L22,6" stroke="#2563eb" stroke-width="1.5" fill="none"/>
+    <text x="34" y="22" fill="#1e293b" font-family="'Segoe UI', Roboto, sans-serif" font-weight="900" font-size="18" letter-spacing="1">VINFAST</text>
+  </g>
+</svg>

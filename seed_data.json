@@ -1,0 +1,749 @@
+{
+  "JOBS": [
+    {
+      "id": 1,
+      "title": "Junior Linux & Cloud DevOps Engineer",
+      "company": "FPT Software",
+      "logo_url": "/static/logos/fpt.svg",
+      "posted_ago": "7 giờ trước",
+      "province": "Đà Nẵng",
+      "address": "FPT Complex, Đường Nam Kỳ Khởi Nghĩa, Ngũ Hành Sơn, Đà Nẵng",
+      "industry": "it",
+      "sub_industry": "devops",
+      "salary_min": 12,
+      "salary_max": 18,
+      "salary_display": "12 - 18 Triệu/tháng",
+      "level": "junior",
+      "job_type": "fulltime",
+      "source": "TopCV",
+      "source_url": "https://topcv.vn/viec-lam/it-phan-mem-c10026",
+      "apply_url": "https://fptsoftware.com/career",
+      "skills": [
+        "Linux",
+        "Docker",
+        "Bash",
+        "CI/CD",
+        "AWS"
+      ],
+      "created_at": "09/11/2026",
+      "risk_score": 5,
+      "is_flagged": false,
+      "description": "Vận hành cụm máy chủ Ubuntu Server, viết Bash script tự động hóa, triển khai container Docker và cấu hình CI/CD Pipeline.",
+      "responsibilities": [
+        "Quản trị và bảo trì hệ thống cụm máy chủ Ubuntu Server & RedHat cho các dự án Cloud của khách hàng Nhật Bản và Bắc Mỹ.",
+        "Xây dựng và tối ưu hóa hệ thống CI/CD Pipeline với GitLab CI, Jenkins và Docker container.",
+        "Viết các kịch bản Bash shell, Python để tự động hóa sao lưu dữ liệu, giám sát tài nguyên và phân quyền an toàn.",
+        "Phối hợp với đội ngũ phát triển phần mềm để triển khai ứng dụng microservices lên hạ tầng AWS / On-Premise."
+      ],
+      "requirements": [
+        "Tốt nghiệp Cao đẳng/Đại học chuyên ngành CNTT, An toàn thông tin hoặc Kỹ thuật phần mềm.",
+        "Nắm vững các lệnh Linux căn bản, quản lý tiến trình (systemd), cấu hình mạng (iptables/UFW), SSH key.",
+        "Có kiến thức thực hành về Docker, Docker Compose, viết Dockerfile tối ưu dung lượng.",
+        "Chăm chỉ, chịu khó học hỏi, có tinh thần trách nhiệm và tư duy xử lý sự cố hệ thống tốt."
+      ],
+      "benefits": [
+        "Mức lương hấp dẫn từ 12 - 18 Triệu/tháng + Thưởng dự án và tháng lương 13.",
+        "Làm việc tại Campus FPT Complex hiện đại bậc nhất miền Trung (có sân bóng đá, gym, bể bơi, xe bus đưa đón).",
+        "Được tài trợ 100% kinh phí thi các chứng chỉ quốc tế uy tín: AWS Certified SysOps, RHCSA/RHCE, CKA.",
+        "Bảo hiểm FPT Care cho bản thân và người thân, khám sức khỏe định kỳ hàng năm."
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Junior Web Penetration Tester / Red Team",
+      "company": "Viettel Cyber Security",
+      "logo_url": "/static/logos/viettel.svg",
+      "posted_ago": "2 giờ trước",
+      "province": "Hà Nội",
+      "address": "Tòa nhà Viettel, Trần Hữu Dực, Nam Từ Liêm, Hà Nội",
+      "industry": "it",
+      "sub_industry": "redteam",
+      "salary_min": 15,
+      "salary_max": 25,
+      "salary_display": "15 - 25 Triệu/tháng",
+      "level": "junior",
+      "job_type": "fulltime",
+      "source": "LinkedIn",
+      "source_url": "https://tuyendung.viettel.vn/",
+      "apply_url": "https://viettelcybersecurity.com/tuyen-dung/",
+      "skills": [
+        "Burp Suite",
+        "OWASP Top 10",
+        "Web Pentest",
+        "Python",
+        "API Security"
+      ],
+      "created_at": "09/11/2026",
+      "risk_score": 8,
+      "is_flagged": false,
+      "description": "Thực hiện kiểm thử xâm nhập ứng dụng web/API, rà soát lỗ hổng bảo mật, mô phỏng các cuộc tấn công Red Team có kiểm soát.",
+      "responsibilities": [
+        "Thực hiện rà soát, đánh giá lỗ hổng bảo mật (VAPT) ứng dụng Web và API theo tiêu chuẩn quốc tế OWASP Top 10.",
+        "Tham gia diễn tập thực chiến Red Team, mô phỏng các kỹ thuật tấn công APT để kiểm tra khả năng phòng thủ của hệ thống.",
+        "Viết báo cáo đánh giá an ninh chi tiết kèm bằng chứng PoC (Proof of Concept) và hướng dẫn khắc phục cho đội Dev.",
+        "Nghiên cứu các lỗ hổng bảo mật mới (CVEs) và viết script khai thác tự động bằng Python/Bash."
+      ],
+      "requirements": [
+        "Hiểu sâu về kiến trúc Web (HTTP/HTTPS, Cookie, Session, JWT, CORS) và các lỗ hổng SQLi, XSS, SSRF, RCE, IDOR.",
+        "Sử dụng thành thạo Burp Suite Professional, Nmap, Metasploit và hệ điều hành Kali Linux.",
+        "Ưu tiên các ứng viên có chứng chỉ bảo mật quốc tế (eJPT, CEH, OSCP) hoặc từng đạt thành tích trong các giải đấu CTF.",
+        "Đạo đức nghề nghiệp trong sáng, tuân thủ nghiêm ngặt quy định bảo mật thông tin."
+      ],
+      "benefits": [
+        "Mức lương cạnh tranh 15 - 25 Triệu/tháng, xét tăng lương 2 lần/năm theo năng lực.",
+        "Làm việc trực tiếp cùng các chuyên gia an ninh mạng hàng đầu Việt Nam, được đào tạo chuyên sâu về Red Team.",
+        "Gói bảo hiểm sức khỏe Viettel Care cao cấp, phụ cấp ăn trưa tại căng tin tập đoàn.",
+        "Cung cấp laptop cấu hình cao chuyên dụng cho kiểm thử an toàn thông tin."
+      ]
+    },
+    {
+      "id": 3,
+      "title": "SOC Analyst Tier 1 / Blue Team",
+      "company": "VNPT Cyber Immunity",
+      "logo_url": "/static/logos/vnpt.svg",
+      "posted_ago": "4 giờ trước",
+      "province": "Đà Nẵng",
+      "address": "Tòa nhà VNPT, 346 Đường 2/9, Hải Châu, Đà Nẵng",
+      "industry": "it",
+      "sub_industry": "blueteam",
+      "salary_min": 10,
+      "salary_max": 16,
+      "salary_display": "10 - 16 Triệu/tháng",
+      "level": "fresher",
+      "job_type": "fulltime",
+      "source": "Trang Chủ Doanh Nghiệp",
+      "source_url": "https://vnpt.com.vn/tuyen-dung",
+      "apply_url": "https://vnpt.com.vn/tuyen-dung",
+      "skills": [
+        "SIEM",
+        "Wazuh",
+        "Wireshark",
+        "Phân tích Log",
+        "Ứng cứu sự cố"
+      ],
+      "created_at": "09/11/2026",
+      "risk_score": 6,
+      "is_flagged": false,
+      "description": "Giám sát an ninh mạng qua hệ thống SIEM Wazuh, điều tra phân tích các cảnh báo bất thường, xử lý sự cố an toàn thông tin.",
+      "responsibilities": [
+        "Giám sát 24/7 các cảnh báo an ninh từ hệ thống SIEM (Wazuh, Elastic, QRadar) và các cảm biến an ninh mạng.",
+        "Phân tích log máy chủ Linux/Windows, Firewall, IDS/IPS, WAF để phát hiện và cô lập các hành vi tấn công bất thường.",
+        "Thực hiện phân loại, định danh mức độ nguy hiểm của sự cố và kích hoạt quy trình ứng cứu khẩn cấp (Incident Response).",
+        "Định kỳ tổng hợp báo cáo giám sát an toàn thông tin và đề xuất tinh chỉnh luật phát hiện (detection rules)."
+      ],
+      "requirements": [
+        "Tốt nghiệp ngành An toàn thông tin, Mạng máy tính hoặc CNTT (chấp nhận sinh viên mới tốt nghiệp).",
+        "Nắm vững mô hình mạng OSI, TCP/IP, cách bắt và phân tích gói tin với Wireshark, tcpdump.",
+        "Hiểu biết về các loại tấn công mạng phổ biến (DDoS, Brute Force, Malware, Phishing).",
+        "Khả năng làm việc theo ca kíp linh hoạt, tinh thần trách nhiệm và sự cẩn trọng cao."
+      ],
+      "benefits": [
+        "Mức lương 10 - 16 Triệu/tháng + Phụ cấp ca đêm và thưởng hoàn thành nhiệm vụ.",
+        "Lộ trình đào tạo bài bản từ Tier 1 lên SOC Tier 2, Threat Hunting và Security Architecture.",
+        "Chế độ bảo hiểm và phúc lợi đầy đủ theo quy chuẩn của Tập đoàn VNPT.",
+        "Môi trường làm việc chuyên nghiệp, trang thiết bị Trung tâm SOC chuẩn quốc tế."
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Chuyên viên Social Media & Sáng tạo Content",
+      "company": "The Coffee House",
+      "logo_url": "/static/logos/thecoffeehouse.svg",
+      "posted_ago": "1 ngày trước",
+      "province": "TP. Hồ Chí Minh",
+      "address": "Văn phòng Seedcom, 86 Nguyễn Trãi, Quận 1, TP. Hồ Chí Minh",
+      "industry": "marketing",
+      "sub_industry": "content",
+      "salary_min": 8,
+      "salary_max": 12,
+      "salary_display": "8 - 12 Triệu/tháng",
+      "level": "fresher",
+      "job_type": "fulltime",
+      "source": "Nhóm Facebook",
+      "source_url": "https://topcv.vn/viec-lam/marketing-truyen-thong-c10006",
+      "apply_url": "https://thecoffeehouse.com/pages/tuyen-dung",
+      "skills": [
+        "Content Writing",
+        "CapCut",
+        "Social Media",
+        "KOL Booking"
+      ],
+      "created_at": "08/11/2026",
+      "risk_score": 10,
+      "is_flagged": false,
+      "description": "Lên ý tưởng kịch bản TikTok, viết bài PR Fanpage, phối hợp với các nhà sáng tạo nội dung KOL/KOC quảng bá đồ uống mới.",
+      "responsibilities": [
+        "Lên kế hoạch nội dung tuần/tháng cho các kênh TikTok, Facebook Fanpage và Instagram của The Coffee House.",
+        "Viết bài PR giới thiệu món mới, sáng tạo kịch bản video ngắn và phối hợp với Media quay dựng clip bắt trend.",
+        "Làm việc với các đơn vị sáng tạo nội dung, KOL/KOC trong các chiến dịch ra mắt sản phẩm mùa lễ hội.",
+        "Theo dõi chỉ số tương tác (Reach, Views, Engagement rate) và phản hồi tin nhắn/bình luận của khách hàng."
+      ],
+      "requirements": [
+        "Có gu thẩm mỹ tốt, kỹ năng viết lách lôi cuốn, nắm bắt nhạy bén các xu hướng thịnh hành của giới trẻ (Gen Z).",
+        "Biết sử dụng cơ bản các công cụ chỉnh ảnh, dựng video như Canva, CapCut, Photoshop.",
+        "Ưu tiên ứng viên có kinh nghiệm quản trị trang mạng xã hội trên 50k followers hoặc đã có video viral trên TikTok."
+      ],
+      "benefits": [
+        "Mức lương từ 8 - 12 Triệu/tháng + Thưởng hiệu quả chiến dịch truyền thông.",
+        "Thưởng thức cà phê và đồ uống miễn phí mỗi ngày tại chuỗi cửa hàng trên toàn quốc.",
+        "Môi trường làm việc trẻ trung, cởi mở, khuyến khích sáng tạo và thử nghiệm ý tưởng mới."
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Thực tập sinh Kế toán Thuế & Kiểm toán Nội bộ",
+      "company": "Ngân hàng TMCP Quân Đội (MBBank)",
+      "logo_url": "/static/logos/mbbank.svg",
+      "posted_ago": "3 giờ trước",
+      "province": "Hà Nội",
+      "address": "Tòa nhà MB Grand Tower, 63 Liễu Giai, Ba Đình, Hà Nội",
+      "industry": "finance",
+      "sub_industry": "accounting",
+      "salary_min": 6,
+      "salary_max": 9,
+      "salary_display": "6 - 9 Triệu/tháng",
+      "level": "intern",
+      "job_type": "intern",
+      "source": "CareerViet",
+      "source_url": "https://topcv.vn/viec-lam/tai-chinh-ngan-hang-c10002",
+      "apply_url": "https://www.mbbank.com.vn/tuyen-dung",
+      "skills": [
+        "Kế toán thuế",
+        "Excel nâng cao",
+        "MISA",
+        "Báo cáo tài chính"
+      ],
+      "created_at": "09/11/2026",
+      "risk_score": 6,
+      "is_flagged": false,
+      "description": "Hỗ trợ kiểm tra chứng từ kế toán, kê khai thuế giá trị gia tăng, nhập liệu phần mềm MISA, được đào tạo bài bản có dấu mộc thực tập.",
+      "responsibilities": [
+        "Hỗ trợ kiểm tra tính hợp pháp, hợp lệ của các chứng từ, hóa đơn kế toán đầu vào và đầu ra.",
+        "Nhập liệu số liệu kế toán vào phần mềm MISA và hệ thống phần mềm quản trị tài chính nội bộ của ngân hàng.",
+        "Hỗ trợ chuẩn bị hồ sơ kê khai thuế giá trị gia tăng (VAT), thuế TNCN và các bảng đối chiếu công nợ hàng quý.",
+        "Tham gia sắp xếp, lưu trữ và bảo quản chứng từ kế toán theo quy định bảo mật của Ngân hàng Nhà nước."
+      ],
+      "requirements": [
+        "Sinh viên năm cuối hoặc mới tốt nghiệp chuyên ngành Kế toán, Kiểm toán, Tài chính Ngân hàng.",
+        "Thành thạo tin học văn phòng, đặc biệt là Microsoft Excel (Vlookup, Index/Match, Pivot Table).",
+        "Cẩn thận, tỉ mỉ, trung thực, có tinh thần trách nhiệm cao đối với công việc số liệu."
+      ],
+      "benefits": [
+        "Trợ cấp thực tập sinh từ 6 - 9 Triệu/tháng (thuộc top ngân hàng hỗ trợ sinh viên thực tập cao nhất).",
+        "Được các kế toán trưởng, kiểm toán viên dày dặn kinh nghiệm trực tiếp hướng dẫn và cấp dấu mộc thực tập chuẩn.",
+        "Cơ hội được đặc cách tuyển thẳng lên nhân viên chính thức nếu có kết quả thực tập xuất sắc."
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Điều phối viên Vận tải & Quản lý Kho bãi",
+      "company": "Giao Hàng Tiết Kiệm (GHTK)",
+      "logo_url": "/static/logos/ghtk.svg",
+      "posted_ago": "8 giờ trước",
+      "province": "Cần Thơ",
+      "address": "Trung tâm Khai thác GHTK, Khu công nghiệp Trà Nóc, Bình Thủy, Cần Thơ",
+      "industry": "logistics",
+      "sub_industry": "warehouse",
+      "salary_min": 9,
+      "salary_max": 14,
+      "salary_display": "9 - 14 Triệu/tháng",
+      "level": "junior",
+      "job_type": "fulltime",
+      "source": "Nhóm Facebook",
+      "source_url": "https://giaohangtietkiem.vn/tuyen-dung/",
+      "apply_url": "https://giaohangtietkiem.vn/tuyen-dung/",
+      "skills": [
+        "WMS",
+        "Quản lý kho",
+        "Điều phối xe",
+        "Excel"
+      ],
+      "created_at": "09/11/2026",
+      "risk_score": 11,
+      "is_flagged": false,
+      "description": "Theo dõi tiến độ đơn hàng trên phần mềm WMS, sắp xếp lịch xe tải vận chuyển tuyến miền Tây, kiểm kê hàng hóa định kỳ.",
+      "responsibilities": [
+        "Giám sát và điều phối hoạt động xuất nhập kho, luân chuyển hàng hóa trên hệ thống WMS của bưu cục.",
+        "Sắp xếp lộ trình vận tải cho đội ngũ xe tải và shipper giao hàng nội tỉnh và liên tỉnh miền Tây Nam Bộ.",
+        "Giải quyết kịp thời các sự cố chậm trễ, thất lạc hoặc hư hỏng bưu kiện để đảm bảo SLA giao vận.",
+        "Thực hiện đối soát số liệu nhập xuất tồn và lập báo cáo năng suất kho định kỳ cho Giám đốc vùng."
+      ],
+      "requirements": [
+        "Tốt nghiệp Cao đẳng/Đại học ngành Logistics, Quản lý chuỗi cung ứng, Kinh tế hoặc liên quan.",
+        "Kỹ năng xử lý tình huống linh hoạt, chịu được áp lực trong các đợt cao điểm mua sắm (Flash Sale).",
+        "Khả năng giao tiếp tốt, biết cách điều phối công việc với đội ngũ tài xế xe tải."
+      ],
+      "benefits": [
+        "Mức thu nhập 9 - 14 Triệu/tháng (Lương cứng + Thưởng hoàn thành chỉ số SLA bưu cục).",
+        "Đóng đầy đủ BHXH, BHYT, BHTN và chế độ bảo hiểm tai nạn lao động 24/7.",
+        "Môi trường công ty công nghệ logistics quy mô lớn, nhiều cơ hội thăng tiến lên Trưởng bưu cục."
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Kỹ sư Tự động hóa & Lập trình Robot PLC",
+      "company": "VinFast Auto",
+      "logo_url": "/static/logos/vinfast.svg",
+      "posted_ago": "1 ngày trước",
+      "province": "Hải Phòng",
+      "address": "Tổ hợp Nhà máy Sản xuất Ô tô Điện VinFast, Đảo Cát Hải, Hải Phòng",
+      "industry": "engineering",
+      "sub_industry": "automation",
+      "salary_min": 14,
+      "salary_max": 22,
+      "salary_display": "14 - 22 Triệu/tháng",
+      "level": "junior",
+      "job_type": "fulltime",
+      "source": "TopCV",
+      "source_url": "https://vinfastauto.com/vn_vi/tuyen-dung",
+      "apply_url": "https://vinfastauto.com/vn_vi/tuyen-dung",
+      "skills": [
+        "PLC Siemens",
+        "SCADA",
+        "AutoCAD",
+        "Bảo trì công nghiệp"
+      ],
+      "created_at": "08/11/2026",
+      "risk_score": 7,
+      "is_flagged": false,
+      "description": "Lập trình và vận hành cánh tay robot dây chuyền dập hàn xe điện, giám sát hệ thống SCADA, khắc phục sự cố cảm biến công nghiệp.",
+      "responsibilities": [
+        "Lập trình và hiệu chỉnh hoạt động của cụm robot công nghiệp (ABB, KUKA) trong xưởng hàn khung vỏ ô tô điện.",
+        "Cấu hình và khắc phục lỗi hệ thống điều khiển PLC Siemens S7-1500 và giao diện giám sát SCADA/WinCC.",
+        "Thực hiện bảo trì định kỳ các cảm biến, biến tần, động cơ servo và hệ thống truyền động khí nén.",
+        "Đề xuất cải tiến chu trình tự động hóa nhằm giảm thời gian chu kỳ (Cycle Time) và tăng tỷ lệ sản phẩm đạt chuẩn."
+      ],
+      "requirements": [
+        "Tốt nghiệp Đại học chuyên ngành Cơ điện tử, Kỹ thuật điều khiển & Tự động hóa, Điện - Điện tử.",
+        "Đọc hiểu thành thạo bản vẽ sơ đồ mạch điện công nghiệp và tài liệu hướng dẫn kỹ thuật bằng tiếng Anh.",
+        "Ưu tiên ứng viên đã từng có kinh nghiệm làm việc trong các nhà máy sản xuất tự động hóa hoặc lắp ráp cơ khí."
+      ],
+      "benefits": [
+        "Thu nhập thỏa thuận từ 14 - 22 Triệu/tháng + Thưởng sản lượng xe hoàn thành.",
+        "Hệ thống xe bus chất lượng cao đưa đón hàng ngày từ Hà Nội, Hải Phòng, Quảng Ninh đến nhà máy.",
+        "Cung cấp bữa ăn ca miễn phí tại nhà ăn hiện đại và hỗ trợ khu lưu trú khang trang tại Cát Hải."
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Chuyên viên Phát triển Khách hàng Doanh nghiệp (B2B Solutions)",
+      "company": "MobiFone Miền Trung",
+      "logo_url": "/static/logos/mobifone.svg",
+      "posted_ago": "5 giờ trước",
+      "province": "Đà Nẵng",
+      "address": "Tòa nhà MobiFone, 586 Nguyễn Văn Linh, Thanh Khê, Đà Nẵng",
+      "industry": "sales",
+      "sub_industry": "b2b",
+      "salary_min": 10,
+      "salary_max": 20,
+      "salary_display": "10 - 20 Triệu/tháng",
+      "level": "junior",
+      "job_type": "fulltime",
+      "source": "Nhóm Facebook",
+      "source_url": "https://www.mobifone.vn/tuyen-dung",
+      "apply_url": "https://www.mobifone.vn/tuyen-dung",
+      "skills": [
+        "Bán hàng B2B",
+        "Đàm phán",
+        "Thuyết trình",
+        "Chăm sóc khách hàng"
+      ],
+      "created_at": "09/11/2026",
+      "risk_score": 9,
+      "is_flagged": false,
+      "description": "Tư vấn các gói giải pháp số (Hóa đơn điện tử, Cloud Server, Tổng đài VoIP) cho các doanh nghiệp vừa và nhỏ tại miền Trung.",
+      "responsibilities": [
+        "Tìm kiếm và tiếp cận các khách hàng doanh nghiệp (SMEs & Tập đoàn) tại khu vực Đà Nẵng và miền Trung.",
+        "Tư vấn giải pháp viễn thông và dịch vụ số: Hóa đơn điện tử MobiFone Invoice, Chữ ký số, Cloud Server, Tổng đài ảo 3CX.",
+        "Thực hiện đàm phán hợp đồng, phối hợp bộ phận kỹ thuật triển khai giải pháp và theo dõi chăm sóc khách hàng sau bán.",
+        "Đóng góp xây dựng các chương trình khuyến mãi và hội thảo giới thiệu giải pháp số cho hiệp hội doanh nghiệp."
+      ],
+      "requirements": [
+        "Kỹ năng giao tiếp, đàm phán và thuyết trình tự tin, tác phong chuyên nghiệp.",
+        "Đam mê kinh doanh các giải pháp công nghệ, ưu tiên ứng viên đã từng làm Sales B2B hoặc phần mềm SaaS.",
+        "Nhanh nhẹn, có khả năng xây dựng và mở rộng mạng lưới quan hệ kinh doanh."
+      ],
+      "benefits": [
+        "Lương cứng đảm bảo 10 Triệu/tháng + Hoa hồng doanh số hấp dẫn (Tổng thu nhập 15 - 25 Triệu/tháng).",
+        "Cấp sim MobiFone thoại & data 4G/5G không giới hạn, phụ cấp xăng xe tiếp khách định kỳ.",
+        "Môi trường tập đoàn viễn thông ổn định, lộ trình thăng tiến rõ ràng lên Trưởng nhóm/Trưởng phòng kinh doanh."
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Senior DevSecOps & Security Automation (Remote)",
+      "company": "Axon Technology",
+      "logo_url": "/static/logos/axon.svg",
+      "posted_ago": "2 ngày trước",
+      "province": "Toàn quốc / Remote",
+      "address": "Làm việc từ xa linh hoạt (Remote 100% tại Việt Nam)",
+      "industry": "it",
+      "sub_industry": "devsecops",
+      "salary_min": 25,
+      "salary_max": 45,
+      "salary_display": "25 - 45 Triệu/tháng",
+      "level": "senior",
+      "job_type": "remote",
+      "source": "LinkedIn",
+      "source_url": "https://www.linkedin.com/jobs/search/?keywords=axon",
+      "apply_url": "https://www.axon.com/careers",
+      "skills": [
+        "Kubernetes",
+        "SonarQube",
+        "Trivy",
+        "Terraform",
+        "CI/CD Security"
+      ],
+      "created_at": "07/11/2026",
+      "risk_score": 5,
+      "is_flagged": false,
+      "description": "Tự động hóa bảo mật hạ tầng Cloud, quét mã tĩnh SAST/DAST, quản lý cụm Kubernetes chuẩn Zero Trust cho sản phẩm toàn cầu.",
+      "responsibilities": [
+        "Thiết kế và triển khai kiến trúc an ninh DevSecOps cho hạ tầng Cloud chạy trên nền tảng AWS và cụm Kubernetes (EKS).",
+        "Tích hợp các giải pháp quét lỗ hổng bảo mật tự động: SAST (SonarQube), SCA (Snyk), Container Scanning (Trivy) vào GitLab CI.",
+        "Xây dựng hạ tầng dưới dạng mã (Infrastructure as Code - Terraform) tuân thủ tiêu chuẩn CIS Benchmarks và Zero Trust.",
+        "Quản lý quản trị mã hóa và bí mật truy cập tập trung với HashiCorp Vault và AWS KMS."
+      ],
+      "requirements": [
+        "Tối thiểu 3 năm kinh nghiệm trong vai trò DevOps hoặc Cloud Security Engineer.",
+        "Thành thạo cụm Kubernetes, Docker, Terraform, và ít nhất một ngôn ngữ kịch bản (Python, Go, Bash).",
+        "Khả năng giao tiếp tiếng Anh tốt (làm việc trực tiếp với đội ngũ kỹ sư toàn cầu tại Mỹ và Châu Âu)."
+      ],
+      "benefits": [
+        "Mức thu nhập cạnh tranh 25 - 45 Triệu/tháng (xét thưởng cổ phiếu ESOP định kỳ).",
+        "Chế độ làm việc từ xa (Remote 100%) hoàn toàn linh hoạt về thời gian và địa điểm.",
+        "Cung cấp gói ngân sách 35 Triệu trang bị bàn nâng hạ, ghế công thái học và MacBook Pro M3."
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Chuyên viên Phân tích Dữ liệu Khách hàng (Data Analyst)",
+      "company": "Ngân hàng TMCP Ngoại Thương VN (Vietcombank)",
+      "logo_url": "/static/logos/vietcombank.svg",
+      "posted_ago": "6 giờ trước",
+      "province": "TP. Hồ Chí Minh",
+      "address": "Tòa nhà Vietcombank Tower, Số 5 Công trường Mê Linh, Quận 1, TP. Hồ Chí Minh",
+      "industry": "finance",
+      "sub_industry": "data",
+      "salary_min": 16,
+      "salary_max": 24,
+      "salary_display": "16 - 24 Triệu/tháng",
+      "level": "junior",
+      "job_type": "fulltime",
+      "source": "Trang Chủ Doanh Nghiệp",
+      "source_url": "https://www.vietcombank.com.vn/vi-VN/Tuyen-dung",
+      "apply_url": "https://www.vietcombank.com.vn/vi-VN/Tuyen-dung",
+      "skills": [
+        "SQL",
+        "PowerBI",
+        "Python",
+        "Data Modeling",
+        "Excel"
+      ],
+      "created_at": "09/11/2026",
+      "risk_score": 5,
+      "is_flagged": false,
+      "description": "Phân tích dữ liệu lớn giao dịch thẻ tín dụng và ngân hàng số, thiết kế Dashboard báo cáo PowerBI hỗ trợ ra quyết định kinh doanh.",
+      "responsibilities": [
+        "Truy vấn và xử lý các tập dữ liệu lớn từ kho dữ liệu (Data Warehouse) qua SQL (Oracle, PostgreSQL).",
+        "Thiết kế các Dashboard báo cáo tương tác trực quan trên PowerBI/Tableau cho các khối Kinh doanh bán lẻ và Quản trị rủi ro.",
+        "Phân tích hành vi chi tiêu của khách hàng, phân khúc chân dung khách hàng để tối ưu chiến dịch tiếp thị số (Digibank).",
+        "Phối hợp với Data Engineer để chuẩn hóa quy trình ETL và duy trì độ tin cậy của dữ liệu."
+      ],
+      "requirements": [
+        "Tốt nghiệp Đại học chuyên ngành Hệ thống thông tin quản lý (MIS), Khoa học dữ liệu, Toán tin hoặc Kinh tế.",
+        "Kỹ năng viết câu lệnh truy vấn SQL nâng cao (Window functions, CTE, Subqueries) xuất sắc.",
+        "Kinh nghiệm xây dựng báo cáo trên PowerBI / Tableau và tư duy phân tích số liệu tài chính nhạy bén."
+      ],
+      "benefits": [
+        "Thu nhập 16 - 24 Triệu/tháng + Thưởng các ngày lễ lớn trong năm và thưởng hiệu quả kinh doanh của ngân hàng.",
+        "Môi trường làm việc tại tháp biểu tượng Vietcombank Tower Quận 1 nhìn thẳng ra sông Sài Gòn.",
+        "Chế độ bảo hiểm sức khỏe VIP, du lịch nghỉ dưỡng hàng năm cùng chi nhánh."
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Thực tập sinh Vận hành Sàn E-Commerce (Operations Intern)",
+      "company": "Shopee Vietnam",
+      "logo_url": "/static/logos/shopee.svg",
+      "posted_ago": "30 phút trước",
+      "province": "TP. Hồ Chí Minh",
+      "address": "Tòa nhà Saigon Centre Tower 2, 67 Lê Lợi, Bến Nghé, Quận 1, TP. Hồ Chí Minh",
+      "industry": "marketing",
+      "sub_industry": "operations",
+      "salary_min": 5,
+      "salary_max": 8,
+      "salary_display": "5 - 8 Triệu/tháng",
+      "level": "intern",
+      "job_type": "intern",
+      "source": "TopCV",
+      "source_url": "https://careers.shopee.vn/",
+      "apply_url": "https://careers.shopee.vn/",
+      "skills": [
+        "Excel",
+        "Operations",
+        "Quản lý đơn hàng",
+        "Giao tiếp"
+      ],
+      "created_at": "09/11/2026",
+      "risk_score": 6,
+      "is_flagged": false,
+      "description": "Theo dõi tiến độ siêu sale định kỳ, kiểm soát tỷ lệ hủy đơn hàng, phối hợp nhà bán hàng Mall giải quyết khiếu nại khách hàng.",
+      "responsibilities": [
+        "Hỗ trợ kiểm soát các chỉ số vận hành bưu kiện trong các ngày hội mua sắm Mega Sale (11.11, 12.12, Tết Sale).",
+        "Phối hợp với các nhà bán hàng Shopee Mall và đối tác vận chuyển để xử lý kịp thời các đơn hàng tắc nghẽn.",
+        "Xuất dữ liệu và lập báo cáo tỷ lệ giao hàng đúng hẹn (On-Time Delivery Rate) hàng ngày cho Trưởng bộ phận Vận hành.",
+        "Đóng góp ý kiến cải tiến giao diện Trung tâm Người bán (Shopee Seller Centre) giúp người dùng thao tác dễ dàng hơn."
+      ],
+      "requirements": [
+        "Sinh viên năm 3, năm cuối có thể làm việc full-time hoặc part-time tối thiểu 4 ngày/tuần.",
+        "Sử dụng tốt Microsoft Excel (Vlookup, Pivot Table, hàm điều kiện).",
+        "Năng động, nhanh nhẹn, ham học hỏi và mong muốn phát triển sự nghiệp trong ngành Thương mại điện tử."
+      ],
+      "benefits": [
+        "Trợ cấp thực tập sinh 5 - 8 Triệu/tháng + Tiền cơm trưa và teabreak trái cây/bánh ngọt mỗi ngày.",
+        "Cơ hội được ký hợp đồng nhân viên chính thức ngay khi kết thúc kỳ thực tập.",
+        "Môi trường công nghệ tập đoàn công nghệ hàng đầu Đông Nam Á, văn phòng mở hiện đại và năng động."
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Cộng tác viên gõ mã đơn hàng tại nhà lương 500k/ngày (CẢNH BÁO LỪA ĐẢO)",
+      "company": "Tập đoàn Đầu tư Thương mại Quốc tế ABC",
+      "logo_url": "/static/logos/default_company.svg",
+      "posted_ago": "1 giờ trước",
+      "province": "Đà Nẵng",
+      "address": "Làm việc tự do qua điện thoại (Địa chỉ không rõ ràng)",
+      "industry": "sales",
+      "sub_industry": "b2c",
+      "salary_min": 18,
+      "salary_max": 30,
+      "salary_display": "18 - 30 Triệu/tháng",
+      "level": "intern",
+      "job_type": "parttime",
+      "source": "Nhóm Facebook",
+      "source_url": "https://t.me/",
+      "apply_url": "https://chongluadao.vn/",
+      "skills": [
+        "Không yêu cầu kinh nghiệm",
+        "Chỉ cần điện thoại",
+        "Nạp cọc 200k"
+      ],
+      "created_at": "09/11/2026",
+      "risk_score": 88,
+      "is_flagged": true,
+      "description": "Việc nhẹ lương cao, chỉ cần bấm đơn Shopee qua app, nộp cọc 200k làm tin. Liên hệ qua Telegram: @tuyendung_kiemtien.",
+      "responsibilities": [
+        "Bấm gõ mã xác nhận đơn hàng trên ứng dụng không rõ nguồn gốc.",
+        "Yêu cầu nạp tiền cọc 200.000đ để kích hoạt tài khoản làm việc."
+      ],
+      "requirements": [
+        "Không cần bằng cấp, không cần kinh nghiệm, làm việc 30 phút mỗi ngày."
+      ],
+      "benefits": [
+        "Hứa hẹn thu nhập 15 - 30 Triệu/tháng bất thường."
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Vietnamese AI Trainer & LLM Writing Evaluator (RLHF)",
+      "company": "Outlier.ai (Scale AI)",
+      "logo_url": "/static/logos/outlier.svg",
+      "posted_ago": "30 phút trước",
+      "province": "Toàn quốc / Remote",
+      "address": "Làm việc từ xa 100% tại nhà (Remote Freelance toàn quốc)",
+      "industry": "it",
+      "sub_industry": "ai_training",
+      "salary_min": 18,
+      "salary_max": 35,
+      "salary_display": "$18 - $35 / Giờ (450K - 900K/h)",
+      "level": "fresher",
+      "job_type": "remote",
+      "source": "LinkedIn",
+      "source_url": "https://outlier.ai",
+      "apply_url": "https://app.outlier.ai/en/expert/signup",
+      "skills": [
+        "AI Training",
+        "RLHF",
+        "Tiếng Việt chuẩn",
+        "Prompt Evaluation",
+        "English"
+      ],
+      "created_at": "24/11/2026",
+      "risk_score": 10,
+      "is_flagged": false,
+      "description": "Đọc và thẩm định chất lượng câu trả lời của mô hình ngôn ngữ lớn (LLM), tinh chỉnh ngữ pháp, sắc thái và tính chân thực tiếng Việt.",
+      "responsibilities": [
+        "Đánh giá và chấm điểm (ranking) các phản hồi do AI sinh ra dựa trên tiêu chí: Độ chuẩn xác (Factuality), Tính hữu ích (Helpful) và An toàn (Harmless).",
+        "Sửa lỗi ngữ pháp, dấu câu tiếng Việt, đại từ nhân xưng và viết lại câu trả lời mẫu hoàn hảo (Golden Response) cho AI học theo.",
+        "Phân tích lý do vì sao một câu trả lời vượt trội hơn câu còn lại bằng tiếng Anh theo bộ Guideline chuẩn mực.",
+        "Làm việc linh hoạt theo thời gian tự do trên nền tảng web Outlier, tính lương tự động theo từng giờ làm."
+      ],
+      "requirements": [
+        "Người bản xứ nói tiếng Việt chuẩn, khả năng hành văn và diễn đạt mạch lạc, am hiểu ngữ cảnh văn hóa Việt Nam.",
+        "Khả năng đọc hiểu tiếng Anh tốt để nắm vững hướng dẫn dự án và viết giải thích đánh giá.",
+        "Không yêu cầu bằng cấp IT — chào đón sinh viên mọi ngành (Ngoại ngữ, Báo chí, Ngôn ngữ học, Sư phạm, CNTT...).",
+        "Có máy tính kết nối Internet ổn định, tính cách cẩn thận, tư duy phản biện tốt."
+      ],
+      "benefits": [
+        "Mức thù lao hấp dẫn từ $18 đến $35 / giờ (trả hàng tuần qua PayPal hoặc AirTM).",
+        "100% Remote làm việc tự do tại nhà, tự chủ hoàn toàn thời gian học tập và sinh hoạt.",
+        "Cơ hội tiếp xúc trực tiếp với các mô hình Generative AI tối tân nhất thế giới hiện nay.",
+        "Được tham gia các cộng đồng AI Trainer quốc tế và nâng cao năng lực Prompt Engineering."
+      ]
+    },
+    {
+      "id": 14,
+      "title": "AI Coding & Language Specialist - Tiếng Việt",
+      "company": "DataAnnotation.tech",
+      "logo_url": "/static/logos/dataannotation.svg",
+      "posted_ago": "1 giờ trước",
+      "province": "Toàn quốc / Remote",
+      "address": "Làm việc từ xa (Work From Home) toàn quốc",
+      "industry": "it",
+      "sub_industry": "ai_training",
+      "salary_min": 20,
+      "salary_max": 40,
+      "salary_display": "$20 - $40 / Giờ (500K - 1 Triệu/h)",
+      "level": "junior",
+      "job_type": "remote",
+      "source": "LinkedIn",
+      "source_url": "https://www.dataannotation.tech/",
+      "apply_url": "https://www.dataannotation.tech/",
+      "skills": [
+        "Python / Code",
+        "AI Training",
+        "Vietnamese NLP",
+        "Fact-Checking",
+        "Benchmarking"
+      ],
+      "created_at": "24/11/2026",
+      "risk_score": 5,
+      "is_flagged": false,
+      "description": "Thẩm định chất lượng code Python/C++ do AI viết và huấn luyện mô hình đối thoại giải bài toán lập trình bằng tiếng Việt.",
+      "responsibilities": [
+        "Kiểm thử và đánh giá đoạn code do AI sinh ra: phân tích độ phức tạp thời gian/không gian, độ tối ưu thuật toán và tính bảo mật.",
+        "Viết prompt thử thách AI (Prompt Generation) giải quyết các bài toán lập trình thực tế từ cơ bản đến nâng cao.",
+        "Gắn nhãn và chỉnh sửa các câu giải thích logic kỹ thuật bằng tiếng Việt chuẩn.",
+        "Chấm điểm độ an toàn của code (phát hiện SQL Injection, Buffer Overflow do AI vô tình viết ra)."
+      ],
+      "requirements": [
+        "Nắm vững ít nhất một ngôn ngữ lập trình: Python, C++, Java hoặc JavaScript.",
+        "Khả năng tư duy logic tốt, hiểu rõ cấu trúc dữ liệu và giải thuật.",
+        "Kỹ năng tiếng Anh đọc hiểu tốt để làm việc trên nền tảng DataAnnotation.",
+        "Ưu tiên sinh viên ngành CNTT, Kỹ thuật phần mềm hoặc An toàn thông tin."
+      ],
+      "benefits": [
+        "Mức thu nhập cực cao: $20 - $40 / giờ (nhận tiền thanh toán qua PayPal không giới hạn giờ làm).",
+        "Dự án liên tục, làm việc hoàn toàn linh hoạt tại bất kỳ đâu chỉ với 1 chiếc laptop.",
+        "Rèn luyện kỹ năng Code Review và tư duy kiến trúc thuật toán chuyên sâu."
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Chuyên viên Gán nhãn Dữ liệu & Huấn luyện LLM Tiếng Việt",
+      "company": "VinAI (Vingroup)",
+      "logo_url": "/static/logos/vinai.svg",
+      "posted_ago": "3 giờ trước",
+      "province": "Hà Nội",
+      "address": "Tòa nhà Symphony, Chu Huy Mân, Long Biên, Hà Nội (Hỗ trợ Hybrid)",
+      "industry": "it",
+      "sub_industry": "ai_training",
+      "salary_min": 15,
+      "salary_max": 25,
+      "salary_display": "15 - 25 Triệu/tháng",
+      "level": "junior",
+      "job_type": "fulltime",
+      "source": "Facebook Group",
+      "source_url": "https://www.vinai.io/careers/",
+      "apply_url": "https://www.vinai.io/careers/",
+      "skills": [
+        "Data Labeling",
+        "PhởGPT",
+        "Annotation",
+        "Speech to Text",
+        "NLP"
+      ],
+      "created_at": "24/11/2026",
+      "risk_score": 5,
+      "is_flagged": false,
+      "description": "Tham gia tiền xử lý, gán nhãn và đánh giá tập dữ liệu văn bản/giọng nói phục vụ dự án Mô hình Ngôn ngữ Lớn PhởGPT của VinAI.",
+      "responsibilities": [
+        "Bóc tách, làm sạch và gán nhãn tập ngữ liệu tiếng Việt quy mô hàng tỷ từ (Billions tokens) phục vụ Pre-training & Fine-tuning LLM.",
+        "Gán nhãn ngữ nghĩa (NER, POS, Sentiment, Coreference) và phân loại dữ liệu hội thoại.",
+        "Phối hợp cùng các nhà khoa học AI (Research Scientists) để đánh giá benchmark mô hình trên các bài test tiếng Việt.",
+        "Xây dựng bộ dữ liệu đánh giá an toàn AI (Safety & Toxicity Guidelines)."
+      ],
+      "requirements": [
+        "Tốt nghiệp Cử nhân chuyên ngành Ngôn ngữ học, Khoa học máy tính hoặc các ngành liên quan.",
+        "Khả năng đọc hiểu tài liệu nghiên cứu AI bằng tiếng Anh.",
+        "Có hiểu biết hoặc kinh nghiệm về NLP, LLM, công cụ gán nhãn Label Studio là lợi thế.",
+        "Tỉ mỉ, kiên nhẫn, chịu được áp lực xử lý lượng dữ liệu lớn."
+      ],
+      "benefits": [
+        "Mức lương cạnh tranh 15 - 25 Triệu/tháng + Tháng lương 13 và thưởng hiệu quả VinAI.",
+        "Làm việc trực tiếp tại viện nghiên cứu AI đẳng cấp hàng đầu Đông Nam Á.",
+        "Hưởng toàn bộ chế độ phúc lợi cao cấp của tập đoàn Vingroup (Vinmec, Vinpearl, VinFast).",
+        "Môi trường học thuật đỉnh cao, thường xuyên tham gia hội thảo quốc tế (NeurIPS, CVPR, ACL)."
+      ]
+    }
+  ],
+  "SOURCES": [
+    {
+      "id": 1,
+      "name": "TopCV Vietnam",
+      "type": "job_board",
+      "url": "https://topcv.vn",
+      "status": "active",
+      "total_crawled": 12450
+    },
+    {
+      "id": 2,
+      "name": "LinkedIn Jobs Vietnam",
+      "type": "linkedin",
+      "url": "https://linkedin.com/jobs",
+      "status": "active",
+      "total_crawled": 8920
+    },
+    {
+      "id": 3,
+      "name": "Hội Tìm Việc Làm & Tuyển Dụng Đà Nẵng",
+      "type": "facebook_group",
+      "url": "https://facebook.com/groups/danangjobs400k",
+      "status": "active",
+      "total_crawled": 6340
+    },
+    {
+      "id": 4,
+      "name": "Cộng Đồng IT & Lập Trình Viên VN",
+      "type": "facebook_group",
+      "url": "https://facebook.com/groups/vietnamdevjobs",
+      "status": "active",
+      "total_crawled": 5110
+    },
+    {
+      "id": 5,
+      "name": "FPT Software Careers",
+      "type": "career_site",
+      "url": "https://fptsoftware.com/careers",
+      "status": "active",
+      "total_crawled": 3200
+    },
+    {
+      "id": 6,
+      "name": "Viettel Tuyển Dụng Chính Chủ",
+      "type": "career_site",
+      "url": "https://tuyendung.viettel.vn",
+      "status": "active",
+      "total_crawled": 2850
+    },
+    {
+      "id": 7,
+      "name": "Nhóm Việc Làm Sinh Viên TP.HCM (Spam)",
+      "type": "facebook_group",
+      "url": "https://facebook.com/groups/sinhvienhcm",
+      "status": "paused",
+      "total_crawled": 1200
+    }
+  ]
+}

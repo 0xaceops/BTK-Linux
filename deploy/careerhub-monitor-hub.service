@@ -1,0 +1,23 @@
+[Unit]
+Description=A6 CareerHub fleet monitoring and Telegram menu
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=careerhub-monitor
+Group=careerhub-monitor
+WorkingDirectory=/opt/careerhub
+ExecStart=/opt/careerhub/.venv-monitor/bin/python -u /opt/careerhub/deploy/host_monitor.py
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/opt/careerhub/runtime
+PrivateTmp=true
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

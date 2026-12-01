@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 50" width="140" height="50">
+  <rect width="140" height="50" rx="6" fill="#ffffff"/>
+  <g transform="translate(10, 8)">
+    <rect x="4" y="8" width="22" height="22" rx="3" fill="#ee4d2d"/>
+    <path d="M10,8 C10,3 20,3 20,8" fill="none" stroke="#ee4d2d" stroke-width="2.5"/>
+    <text x="15" y="24" fill="#ffffff" font-family="'Segoe UI', Roboto, sans-serif" font-weight="900" font-size="16" text-anchor="middle">S</text>
+    <text x="32" y="24" fill="#ee4d2d" font-family="'Segoe UI', Roboto, sans-serif" font-weight="900" font-size="20">Shopee</text>
+  </g>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 50" width="140" height="50">
+  <rect width="140" height="50" rx="8" fill="#121212"/>
+  <rect x="10" y="11" width="32" height="28" rx="4" fill="#ea1e35"/>
+  <text x="26" y="31" fill="#ffffff" font-family="'Segoe UI', Roboto, sans-serif" font-weight="900" font-size="16" text-anchor="middle">IT</text>
+  <text x="48" y="31" fill="#ffffff" font-family="'Segoe UI', Roboto, sans-serif" font-weight="700" font-size="16">viec</text>
+  <circle cx="83" cy="23" r="2.5" fill="#ea1e35"/>
+</svg>

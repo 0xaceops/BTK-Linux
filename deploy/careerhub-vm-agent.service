@@ -1,0 +1,21 @@
+[Unit]
+Description=A6 CareerHub Ubuntu VM telemetry agent
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=careerhub-monitor
+Group=careerhub-monitor
+ExecStart=/opt/careerhub-monitor/venv/bin/python -u /opt/careerhub-monitor/ubuntu_agent.py --config /etc/careerhub-monitor/node.json
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

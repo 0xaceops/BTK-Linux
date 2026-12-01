@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 50" width="140" height="50">
+  <rect width="140" height="50" rx="6" fill="#ffffff"/>
+  <g transform="translate(10, 10)">
+    <circle cx="16" cy="15" r="14" fill="#ee0033"/>
+    <path d="M11,10 L16,20 L21,10" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <text x="36" y="21" fill="#ee0033" font-family="'Segoe UI', Roboto, sans-serif" font-weight="900" font-size="19" letter-spacing="-0.5">viettel</text>
+    <text x="88" y="21" fill="#64748b" font-family="'Segoe UI', Roboto, sans-serif" font-weight="600" font-size="9">CYBER</text>
+  </g>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 50" width="140" height="50">
+  <rect width="140" height="50" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+  <circle cx="25" cy="25" r="14" fill="#ec4899"/>
+  <text x="25" y="30" fill="#ffffff" font-family="'Segoe UI', Roboto, sans-serif" font-weight="900" font-size="12" text-anchor="middle">ROK</text>
+  <text x="48" y="30" fill="#0f172a" font-family="'Segoe UI', Roboto, sans-serif" font-weight="800" font-size="13">REMOTE OK</text>
+</svg>

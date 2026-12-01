@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 50" width="140" height="50">
+  <rect width="140" height="50" rx="6" fill="#ffffff"/>
+  <g transform="translate(10, 8)">
+    <path d="M5,8 L18,28 L31,8 L24,8 L18,18 L12,8 Z" fill="#dc2626"/>
+    <text x="38" y="23" fill="#1e293b" font-family="'Segoe UI', Roboto, sans-serif" font-weight="900" font-size="18">Vin<tspan fill="#dc2626">AI</tspan></text>
+  </g>
+</svg>

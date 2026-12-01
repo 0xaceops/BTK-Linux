@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 50" width="140" height="50">
+  <rect width="140" height="50" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+  <g transform="translate(8, 10)">
+    <circle cx="15" cy="15" r="14" fill="#0056b3"/>
+    <path d="M15 5 L22 15 L15 25 L8 15 Z" fill="#ff7f00"/>
+    <circle cx="15" cy="15" r="4" fill="#ffffff"/>
+  </g>
+  <text x="44" y="27" fill="#0056b3" font-family="'Segoe UI', Roboto, sans-serif" font-weight="800" font-size="13">Career</text>
+  <text x="88" y="27" fill="#ff7f00" font-family="'Segoe UI', Roboto, sans-serif" font-weight="800" font-size="13">Viet</text>
+  <text x="44" y="38" fill="#64748b" font-family="'Segoe UI', Roboto, sans-serif" font-weight="500" font-size="8">CareerBuilder VN</text>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 50" width="140" height="50">
+  <rect width="140" height="50" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+  <g transform="translate(10, 11)">
+    <rect x="0" y="0" width="14" height="14" fill="#ed1c24"/>
+    <rect x="14" y="0" width="14" height="14" fill="#1e293b"/>
+    <rect x="0" y="14" width="14" height="14" fill="#1e293b"/>
+    <rect x="14" y="14" width="14" height="14" fill="#ed1c24"/>
+  </g>
+  <text x="46" y="27" fill="#0f172a" font-family="'Segoe UI', Roboto, sans-serif" font-weight="800" font-size="13">TECHCOM</text>
+  <text x="46" y="38" fill="#ed1c24" font-family="'Segoe UI', Roboto, sans-serif" font-weight="700" font-size="9" letter-spacing="1">BANK</text>
+</svg>

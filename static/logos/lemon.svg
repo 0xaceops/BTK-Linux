@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="20" fill="#FACC15" fill-opacity="0.15"/>
+  <circle cx="50" cy="40" r="22" fill="#EAB308"/>
+  <circle cx="50" cy="40" r="18" fill="#FEF08A"/>
+  <path d="M50 25 L50 55 M35 40 L65 40 M39 29 L61 51 M39 51 L61 29" stroke="#EAB308" stroke-width="2.5" stroke-linecap="round"/>
+  <text x="50" y="76" font-family="system-ui, sans-serif" font-size="13" font-weight="800" fill="#854D0E" text-anchor="middle">lemon.io</text>
+</svg>

@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trung Tâm Quản Trị Hệ Thống - A6 CareerHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  </style>
+</head>
+<body class="bg-[#f8fafc] text-slate-800 min-h-screen flex flex-col antialiased">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="flex flex-wrap justify-between items-center gap-3 py-3 min-h-16">
+        
+        <div class="flex items-center space-x-3">
+          <div class="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-base shadow-xs">
+            A6
+          </div>
+          <div>
+            <div class="font-bold text-slate-900 text-base leading-none">Trung Tâm Quản Trị Hệ Thống</div>
+            <div class="text-[11px] text-slate-400 mt-1">Điều khiển thu thập dữ liệu & Giám sát cụm máy chủ</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <span class="text-xs bg-slate-100 text-slate-700 font-semibold px-2.5 py-1 rounded-md border border-slate-200">
+            Quản trị viên: admin
+          </span>
+          <a href="/admin/logs" class="text-xs text-blue-600 font-semibold hover:underline">Nhật ký hệ thống</a>
+          <a href="/" target="_blank" class="text-xs text-blue-600 hover:text-blue-700 font-medium hover:underline">
+            Cổng Việc Làm ↗
+          </a>
+          <button onclick="logoutAdmin()" class="text-xs text-red-600 hover:text-red-700 font-medium px-2.5 py-1 rounded-md hover:bg-red-50 border border-red-200 transition">
+            Đăng xuất
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl mx-auto px-4 sm:px-6 py-6 w-full space-y-6">
+
+    <!-- Card 1: Điều khiển Quét Dữ Liệu & Trạng Thái Cụm Máy Chủ -->
+    <div class="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Điều Khiển Thu Thập Dữ Liệu</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Kích hoạt cào ngầm và theo dõi dịch vụ đang chạy bằng Docker trên máy chủ hiện tại</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <button onclick="triggerCrawlNow()" id="btn-crawl" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-semibold transition shadow-xs flex items-center gap-1.5">
+            <span>▶ Kích hoạt Quét Dữ Liệu Ngay</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="crawl-progress" class="text-sm text-slate-600 mt-4" aria-live="polite">Đang đọc tiến độ crawl...</div>
+    </div>
+
+    <section id="vm-monitor" class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+      <h2 class="text-base font-bold text-slate-900">Máy Ubuntu của các thành viên</h2>
+      <p class="text-xs text-slate-500 mt-1">Mỗi máy có số liệu CPU, RAM, ổ đĩa và thời điểm nhận riêng. Agent đo trực tiếp trong hệ điều hành máy ảo; số máy không cố định.</p>
+      <div id="vm-cards" class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4"><p class="text-sm text-slate-500">Đang đọc danh sách máy...</p></div>
+    </section>
+
+    <section id="system-monitor" class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+      <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+        <div>
+          <h2 id="local-machine-title" class="text-base font-bold text-slate-900">Máy thử nghiệm / máy giám sát trung tâm</h2>
+          <p class="text-xs text-slate-500 mt-1">Số liệu cục bộ được ghi riêng, không đại diện cho các máy Ubuntu trong nhóm. Tài nguyên Docker hiển thị riêng bên dưới.</p>
+        </div>
+        <p id="monitor-updated" class="text-xs text-slate-500" role="status">Đang lấy số liệu...</p>
+      </div>
+      <div id="monitor-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      <div id="monitor-alerts" class="text-sm mt-3" role="status"></div>
+      <div id="docker-services" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mt-4"></div>
+      <p class="text-xs text-slate-500 mt-2">Docker CPU có thể vượt 100% khi dùng nhiều lõi. “Đang chạy” phản ánh trạng thái container; healthcheck được ghi riêng khi có.</p>
+      <div class="mt-4 pt-4 border-t border-slate-100">
+        <h3 class="text-sm font-bold">Cảnh báo điện thoại qua Telegram</h3>
+        <p id="telegram-status" class="text-sm text-slate-600 mt-1">Đang kiểm tra cấu hình...</p>
+        <p class="text-xs text-slate-500 mt-2">Chỉ tự gửi cảnh báo khẩn cấp: máy Ubuntu có CPU ≥ 95% trong 5 phút; RAM ≥ 95% hoặc còn dưới 500 MiB trong 2 phút; ổ đĩa dùng ≥ 98%, hoặc phân vùng từ 10 GiB còn dưới 2 GiB, trong 1 phút; máy mất tín hiệu từ 3 phút. Docker/API/dịch vụ dừng, unhealthy hoặc web công khai không truy cập được trong 1 phút cũng được báo. Mỗi sự cố báo một lần, chỉ báo lại sau khi phục hồi rồi tái diễn. Tài nguyên Windows thử nghiệm không phát cảnh báo CPU/RAM/ổ đĩa vào kênh. Tiến độ crawl, lỗi nguồn và số liệu thông thường xem bằng menu /start.</p>
+        <a href="https://t.me/truongtulongbot?start=menu" target="_blank" rel="noopener noreferrer" class="inline-block text-sm text-blue-600 font-semibold mt-2">Mở menu Telegram ↗</a>
+        <details class="text-xs text-slate-600 mt-3">
+          <summary class="cursor-pointer font-semibold text-blue-600">Cách kết nối Telegram và kênh riêng cho nhóm</summary>
+          <ol class="list-decimal pl-5 mt-2 space-y-2">
+            <li>Mở <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer" class="underline">BotFather</a> trên Telegram, dùng /newbot tạo bot riêng cho cảnh báo.</li>
+            <li>Trên máy chạy web, mở PowerShell tại thư mục dự án và chạy <code class="break-all">.\deploy\Configure-Telegram.ps1</code>.</li>
+            <li>Nhập token vào ô ẩn trong PowerShell. Mở link ghép nối được in ra trên điện thoại, bấm Start rồi nhấn Enter trong PowerShell. Bạn sẽ nhận tin xác nhận kết nối.</li>
+            <li>Nếu bot đã kết nối: mở bot /start → Kết nối kênh riêng cho nhóm. Trong Telegram bấm Soạn tin mới → New Channel → Private Channel, rồi thêm bot làm quản trị viên có quyền Post Messages. Xác nhận đúng tên kênh bằng nút bot gửi về. Bot chuyển cảnh báo khẩn cấp vào kênh này.</li>
+            <li>Gửi link mời kênh cho nhóm. Thành viên mở cuộc chat riêng với bot, gửi /start và chọn mục muốn xem. Bot kiểm tra thành viên kênh; chỉ chủ bot được đổi kênh nhận.</li>
+          </ol>
+          <p class="mt-2">Token được giữ riêng trên máy, không hiển thị trong trang quản trị. Bộ giám sát cần máy và mạng đang hoạt động; khi toàn bộ máy tắt hoặc mất mạng, máy đó không thể gửi cảnh báo.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- Card 2: Quản Lý Nguồn Cào Dữ Liệu Động -->
+    <div class="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs">
+      <div class="flex justify-between items-center mb-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Quản Lý Nguồn Cào Dữ Liệu Động</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Kết quả đọc thật, lỗi truy cập và lịch thử lại của từng nguồn</p>
+        </div>
+      </div>
+
+      <!-- Form Thêm Nguồn Mới -->
+      <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-4 mb-4">
+        <div class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2.5">+ Thêm nguồn cào mới</div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <div class="sm:col-span-4">
+            <input id="new-src-name" type="text" placeholder="Tên nguồn (vd: Nhóm ATTT / Sàn Mới)" class="w-full text-xs px-3 py-2 border border-slate-200 rounded-lg bg-white">
+          </div>
+          <div class="sm:col-span-3">
+            <select id="new-src-type" class="w-full text-xs px-3 py-2 border border-slate-200 rounded-lg bg-white">
+              <option value="facebook_group">Group Facebook</option>
+              <option value="job_board">Sàn Việc Làm</option>
+              <option value="linkedin">LinkedIn Jobs</option>
+              <option value="career_site">Website Doanh Nghiệp</option>
+            </select>
+          </div>
+          <div class="sm:col-span-4">
+            <input id="new-src-url" type="url" placeholder="https://..." class="w-full text-xs px-3 py-2 border border-slate-200 rounded-lg bg-white">
+          </div>
+          <div class="sm:col-span-1">
+            <button onclick="addNewSource()" class="w-full text-xs bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition">Thêm</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bảng Nguồn Dữ Liệu -->
+      <div class="overflow-x-auto rounded-lg border border-slate-100">
+        <table class="w-full text-xs text-left">
+          <thead class="bg-slate-50/80 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200/60">
+            <tr>
+              <th class="py-2.5 px-3">Tên Nguồn</th>
+              <th class="py-2.5 px-3">Phân Loại</th>
+              <th class="py-2.5 px-3">Đường Dẫn URL</th>
+              <th class="py-2.5 px-3 text-center">Đã Thu Thập</th>
+              <th class="py-2.5 px-3 text-center">Trạng Thái</th>
+              <th class="py-2.5 px-3 text-right">Thao Tác</th>
+            </tr>
+          </thead>
+          <tbody id="sources-table-body" class="divide-y divide-slate-100">
+            <!-- Nạp động qua JS -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Card 3: Nhật Ký Quét Dữ Liệu (Audit Log) Có Lọc Ngày Tháng -->
+    <div class="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Nhật Ký Quét Dữ Liệu</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Giờ Việt Nam (UTC+7). Bản ghi cũ giữ nguyên thông báo của phiên bản tại thời điểm đó.</p>
+          <a href="/admin/logs" class="inline-block mt-2 text-xs font-semibold text-blue-600 hover:underline">Mở trang log riêng · lọc mức độ và loại cảnh báo →</a>
+        </div>
+        
+        <!-- Bộ lọc ngày tháng -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">
+            <span class="text-[11px] font-semibold text-slate-600">Chọn ngày:</span>
+            <input type="date" id="log-date-filter" onchange="loadLogs()" class="text-xs bg-transparent border-0 focus:outline-none text-slate-700">
+          </div>
+          <button onclick="setLogPreset('today')" id="preset-today" class="text-xs px-2.5 py-1 bg-blue-50 text-blue-700 font-semibold rounded-lg border border-blue-200">
+            Hôm nay
+          </button>
+          <button onclick="setLogPreset('3days')" id="preset-3days" class="text-xs px-2.5 py-1 bg-slate-50 text-slate-600 hover:bg-slate-100 rounded-lg border border-slate-200">
+            3 ngày qua
+          </button>
+          <button onclick="setLogPreset('all')" id="preset-all" class="text-xs px-2.5 py-1 bg-slate-50 text-slate-600 hover:bg-slate-100 rounded-lg border border-slate-200">
+            Tất cả
+          </button>
+          <a href="/api/export-logs" target="_blank" class="text-xs px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-lg border border-slate-200 transition">
+            Xuất CSV
+          </a>
+        </div>
+      </div>
+
+      <!-- Hộp hiển thị Log Terminal & Bảng chi tiết -->
+      <div class="bg-slate-950 rounded-xl p-3.5 font-mono text-xs text-slate-300 max-h-72 overflow-y-auto space-y-1.5 shadow-inner" id="admin-log-box">
+        Đang nạp nhật ký hệ thống...
+      </div>
+    </div>
+
+    <!-- Card 4: Kiểm Duyệt Tin Tuyển Dụng (Nghi vấn lừa đảo / Phạt cờ) -->
+    <div class="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs">
+      <div class="flex justify-between items-center mb-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Kiểm Duyệt Tin Tuyển Dụng</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Danh sách tin bị AI phát hiện điểm rủi ro cao (yêu cầu nạp cọc, phí tuyển dụng, nhiệm vụ Telegram)</p>
+        </div>
+        <button onclick="loadModeration()" class="text-xs text-blue-600 hover:underline font-semibold">Tải lại</button>
+      </div>
+
+      <div id="flagged-jobs-list" class="space-y-2">
+        <!-- Nạp động qua JS -->
+      </div>
+    </div>
+
+    <section class="bg-white rounded-xl border border-slate-200 p-5">
+      <h2 class="text-base font-bold text-slate-900">Nhập bài tuyển dụng từ nội dung được cung cấp</h2>
+      <p class="text-xs text-slate-500 mt-1 mb-4">Dùng cho bản xuất hoặc nội dung bạn được phép sử dụng. Giữ link bài gốc và xác minh link JD công khai của doanh nghiệp trước khi lưu.</p>
+      <form id="job-import-form" class="grid sm:grid-cols-2 gap-3 text-xs" onsubmit="importJob(event)">
+        <select id="import-source" required class="border rounded-lg p-2"><option value="">Chọn nguồn</option></select>
+        <input name="title" required maxlength="255" placeholder="Tiêu đề đúng theo bài gốc" class="border rounded-lg p-2">
+        <input name="company" required maxlength="255" placeholder="Tên doanh nghiệp tuyển dụng" class="border rounded-lg p-2">
+        <input name="source_url" required type="url" placeholder="Link bài gốc / permalink Facebook" class="border rounded-lg p-2">
+        <input name="apply_url" required type="url" placeholder="Link JD công khai của doanh nghiệp" class="border rounded-lg p-2">
+        <input name="province" placeholder="Tỉnh/thành (nếu nguồn có nêu)" class="border rounded-lg p-2">
+        <label class="text-slate-500">Ngày đăng gốc (bắt buộc, dưới 30 ngày)<input name="published_at" type="date" required class="border rounded-lg p-2 ml-2"></label>
+        <input name="salary_display" maxlength="100" placeholder="Mức lương nguyên văn (nếu có)" class="border rounded-lg p-2">
+        <textarea name="text" required minlength="100" maxlength="30000" rows="7" placeholder="Dán nội dung gốc, giữ các dòng tiêu đề Mô tả / Yêu cầu / Quyền lợi" class="sm:col-span-2 border rounded-lg p-3"></textarea>
+        <button class="bg-blue-600 text-white rounded-lg py-2 px-3 justify-self-start">Xác minh và nhập tin</button>
+        <p id="job-import-result" role="status" class="text-slate-600"></p>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    let currentPreset = 'today';
+
+    function metricTime(value) {
+      if (!value) return 'Chưa có';
+      return new Date(value).toLocaleString('vi-VN', {timeZone: 'Asia/Bangkok'});
+    }
+
+    function gib(value) { return (Number(value) / 1073741824).toFixed(1) + ' GiB'; }
+
+    function metricCard(label, value, detail, percent) {
+      const used = Math.max(0, Math.min(100, Number(percent) || 0));
+      return `<div class="rounded-xl border border-slate-200 bg-slate-50 p-4"><div class="text-xs text-slate-500">${escapeHTML(label)}</div><div class="text-xl font-bold mt-1">${escapeHTML(value)}</div><div class="text-xs text-slate-600 mt-1">${escapeHTML(detail)}</div><div class="h-1.5 rounded bg-slate-200 mt-3 overflow-hidden"><div class="h-full ${used >= 90 ? 'bg-rose-500' : 'bg-blue-500'}" style="width:${used}%"></div></div></div>`;
+    }
+
+    async function loadSystemStatus() {
+      const updated = document.getElementById('monitor-updated');
+      try {
+        const response = await fetch('/api/system/status', {cache: 'no-store'});
+        if (response.status === 401) { window.location.href = '/admin/login'; return; }
+        if (!response.ok) throw new Error('status');
+        const {host, crawl, nodes = []} = await response.json();
+        const nodeStates = {online:'Đang gửi số liệu',stale:'Số liệu đã cũ',offline:'Mất tín hiệu',awaiting:'Chờ agent kết nối',disabled:'Tạm tắt',monitor_unavailable:'Chưa đọc được bộ lưu số liệu'};
+        document.getElementById('vm-cards').innerHTML = nodes.length ? nodes.map(n => {
+          const m = n.metrics;
+          const fresh = n.status === 'online';
+          return `<article class="border rounded-xl p-4"><div class="flex flex-wrap justify-between gap-2"><h3 class="font-bold text-sm">${escapeHTML(n.name || n.id)}</h3><span class="text-xs ${fresh ? 'text-emerald-700' : 'text-amber-700'}">${escapeHTML(nodeStates[n.status] || n.status)}</span></div><p class="text-xs text-slate-500 mt-1">${escapeHTML(n.id)} · ${escapeHTML(n.owner || 'Chưa gán thành viên')} · ${escapeHTML(n.role || 'Chưa gán vai trò')}</p>${m ? `<p class="text-xs text-slate-500 mt-2">${escapeHTML(m.os_name)} · ${escapeHTML(m.virtualization)}</p><div class="grid grid-cols-2 gap-2 mt-3"><div class="rounded bg-slate-50 p-3 text-sm">CPU <strong>${escapeHTML(String(m.cpu_percent))}%</strong><p class="text-xs text-slate-500">${escapeHTML(String(m.logical_cpus))} vCPU</p></div><div class="rounded bg-slate-50 p-3 text-sm">RAM còn <strong>${gib(m.ram.available)}</strong><p class="text-xs text-slate-500">Tổng ${gib(m.ram.total)}</p></div></div>${m.disks.map(d=>`<p class="text-xs mt-2">Ổ ${escapeHTML(d.drive)}: còn <strong>${gib(d.free)}</strong> / ${gib(d.total)}</p>`).join('')}<p class="text-xs mt-3 ${fresh?'text-slate-500':'text-amber-700'}">Nhận lúc ${metricTime(m.received_at)}${fresh ? '' : ' · Mẫu cuối đã nhận, không phải số đo hiện tại'}</p>` : '<p class="text-sm text-slate-500 mt-3">Chưa có số liệu thật. Cần cài agent trong máy Ubuntu được phân công.</p>'}</article>`;
+        }).join('') : '<p class="text-sm text-slate-500">Chưa đăng ký máy Ubuntu nào. Khi nhóm chốt các máy, mỗi máy được cấp cấu hình agent riêng; không dùng số liệu Windows thay thế.</p>';
+        document.getElementById('local-machine-title').textContent = host.display_name || 'Máy thử nghiệm cục bộ';
+        updated.textContent = host.sampled_at ? `${host.stale ? 'Số liệu đã cũ · ' : 'Cập nhật · '}${metricTime(host.sampled_at)}` : (host.message || 'Chưa có số liệu');
+        updated.className = `text-xs ${host.stale ? 'text-rose-600' : 'text-slate-500'}`;
+        const cards = document.getElementById('monitor-cards');
+        if (host.ram) {
+          cards.innerHTML = metricCard('CPU đang sử dụng', host.cpu_percent + '%', host.logical_cpus + ' luồng xử lý', host.cpu_percent)
+            + metricCard('RAM còn sẵn dùng', gib(host.ram.available), 'Tổng ' + gib(host.ram.total) + ' · dùng ' + host.ram.used_percent + '%', host.ram.used_percent)
+            + (host.disks || []).map(d => metricCard('Ổ ' + d.drive + ' còn trống', gib(d.free), 'Tổng ' + gib(d.total) + ' · dùng ' + d.used_percent + '%', d.used_percent)).join('');
+        } else { cards.textContent = 'Bật bộ giám sát trên máy bằng deploy/Start-Monitor.ps1.'; }
+        const warnings = (host.alerts || []).map(a => `<p class="text-rose-600">⚠ ${escapeHTML(a.message)}</p>`).join('');
+        document.getElementById('monitor-alerts').innerHTML = (host.stale ? '<p class="text-rose-600">Không có số liệu mới trong 90 giây. Kiểm tra bộ giám sát trước khi dựa vào các chỉ số này.</p>' : '') + warnings;
+        document.getElementById('docker-services').innerHTML = host.docker?.available ? host.docker.containers.map(s => {
+          const ok = s.state === 'running' && s.health !== 'unhealthy';
+          return `<div class="border rounded-lg p-3 text-xs"><div class="font-semibold">${escapeHTML(s.service)} <span class="${ok ? 'text-emerald-600' : 'text-rose-600'}">${s.state === 'running' ? 'Đang chạy' : escapeHTML(s.state)}</span></div><div class="text-slate-500 mt-1">CPU ${escapeHTML(s.cpu || '—')} · RAM ${escapeHTML(s.memory || '—')}</div><div class="text-slate-500 mt-1">${s.health ? 'Healthcheck: ' + escapeHTML(s.health) : 'Chưa có healthcheck'}</div></div>`;
+        }).join('') : '<p class="text-sm text-amber-700">Chưa đọc được trạng thái Docker.</p>';
+        if (host.public_web?.configured) document.getElementById('docker-services').innerHTML += `<div class="border rounded-lg p-3 text-xs"><div class="font-semibold">Web công khai</div><div class="mt-1 ${host.public_web.available ? 'text-emerald-600' : 'text-rose-600'}">${host.public_web.available ? 'Truy cập được' : 'Không truy cập được'}</div><div class="text-slate-500 mt-1">Kiểm tra qua link Cloudflare</div></div>`;
+        const telegram = host.telegram || {};
+        document.getElementById('telegram-status').textContent = telegram.configured ? ('Đã cấu hình Telegram · chỉ cảnh báo khẩn cấp.' + (telegram.channel_connected ? ' Kênh nhận: ' + telegram.channel_title + '.' : ' Đang gửi khẩn cấp riêng cho chủ bot; chưa kết nối kênh nhóm.') + ' Menu: ' + (telegram.menu_status === 'ready' ? 'đang hoạt động.' : 'đang kết nối, kiểm tra bot nếu chờ lâu.') + (telegram.last_success_at ? ' Gửi thành công gần nhất: ' + metricTime(telegram.last_success_at) + '.' : '') + (telegram.success === false ? ' Lần gửi gần nhất thất bại; kiểm tra quyền gửi tin và mạng.' : '')) : 'Chưa kết nối bot Telegram. Xem hướng dẫn bên dưới để ghép nối điện thoại.';
+        const states = {running: 'Đang crawl', completed: 'Đã hoàn tất chu kỳ', failed: 'Chu kỳ thất bại', unknown: 'Chưa có chu kỳ được theo dõi'};
+        const details = [states[crawl.state] || 'Chưa rõ trạng thái', `${crawl.active_jobs} tin đang hiển thị`, `${crawl.active_sources} nguồn đang bật`, `${crawl.errors_15m} lỗi / ${crawl.warnings_15m} cảnh báo trong 15 phút`];
+        if (crawl.state === 'running' && crawl.source) details.push('Đang đọc: ' + crawl.source, `Đã xử lý ${crawl.processed} nguồn; tối đa ${crawl.source_count} nguồn trong cấu hình (giới hạn theo quota)`);
+        if (crawl.finished_at) details.push('Kết thúc: ' + metricTime(crawl.finished_at));
+        if (crawl.latest_source_sync) details.push('Đồng bộ nguồn gần nhất: ' + metricTime(crawl.latest_source_sync));
+        document.getElementById('crawl-progress').innerHTML = details.map(t => `<p class="mt-1">${escapeHTML(t)}</p>`).join('');
+      } catch (error) {
+        updated.textContent = 'Mất kết nối số liệu. Các chỉ số bên dưới có thể đã cũ.';
+        updated.className = 'text-xs text-rose-600';
+      }
+    }
+
+    async function logoutAdmin() {
+      await fetch('/admin/logout', { method: 'POST' });
+      window.location.href = '/admin/login';
+    }
+
+    async function triggerCrawlNow() {
+      const btn = document.getElementById('btn-crawl');
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳ Đang đưa vào hàng đợi cào...</span>';
+
+      try {
+        const res = await fetch('/api/crawl/trigger', { method: 'POST' });
+        const data = await res.json();
+        if (res.ok) {
+          alert('Đã gửi lệnh kích hoạt cào dữ liệu đến Celery Worker (Node 2) thành công!');
+          setTimeout(() => { loadLogs(); loadSources(); }, 1500);
+        } else {
+          alert(data.message || 'Lỗi kích hoạt');
+        }
+      } catch (e) {
+        alert('Lỗi kết nối máy chủ');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>▶ Kích hoạt Quét Dữ Liệu Ngay</span>';
+      }
+    }
+
+    async function loadSources() {
+      try {
+        const res = await fetch('/api/sources');
+        if (!res.ok) return;
+        const data = await res.json();
+        const picker = document.getElementById('import-source');
+        const selectedSource = picker.value;
+        picker.innerHTML = '<option value="">Chọn nguồn</option>' + data.sources.map(s => `<option value="${s.id}">${escapeHTML(s.name)}</option>`).join('');
+        picker.value = selectedSource;
+
+        const tbody = document.getElementById('sources-table-body');
+        if (!tbody) return;
+
+        const typeLabels = {
+          'facebook_group': 'Group Facebook',
+          'linkedin': 'LinkedIn Jobs',
+          'career_site': 'Website Doanh Nghiệp',
+          'job_board': 'Sàn Việc Làm'
+        };
+
+        tbody.innerHTML = data.sources.map(s => {
+          const isActive = s.status === 'active';
+          return `
+            <tr class="hover:bg-slate-50/70 transition">
+              <td class="py-2.5 px-3 font-semibold text-slate-800">${escapeHTML(s.name)}<div class="font-normal text-[11px] text-slate-500 mt-1">${escapeHTML(({synced:'Đồng bộ được',access_required:'Cần quyền/API nguồn',tls_error:'Lỗi TLS',broken_url:'Link lỗi / 404',rate_limited:'Nguồn giới hạn tốc độ',network_error:'Lỗi mạng',parser_error:'Lỗi bộ đọc dữ liệu',partial_error:'Đồng bộ một phần, bộ đọc gặp lỗi',no_public_jobs:'Chưa có JD công khai hợp lệ',no_recent_jobs:'Chưa có tin dưới 30 ngày',no_open_jobs:'Chưa có tin còn hạn tuyển',unchecked:'Chưa kiểm tra'})[s.last_result] || s.last_result || 'Chưa kiểm tra')}</div><div class="font-normal text-[11px] text-slate-500">Thử: ${metricTime(s.last_attempt_at)} · Thành công: ${metricTime(s.last_success_at)}</div>${s.next_retry_at ? `<div class="font-normal text-[11px] text-amber-700">Thử lại: ${metricTime(s.next_retry_at)}</div>` : ''}${s.last_error ? `<details class="font-normal text-[11px] mt-1 max-w-sm"><summary class="cursor-pointer">Chi tiết lỗi</summary>${escapeHTML(s.last_error)}</details>` : ''}</td>
+              <td class="py-2.5 px-3"><span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded text-[11px] font-medium">${typeLabels[s.type] || s.type}</span></td>
+              <td class="py-2.5 px-3 text-slate-500 max-w-xs truncate font-mono text-[11px]">
+                <a href="${escapeHTML(s.url)}" target="_blank" rel="noopener noreferrer" class="hover:text-blue-600 underline">${escapeHTML(s.url)}</a>
+              </td>
+              <td class="py-2.5 px-3 text-center font-bold text-slate-700">${s.total_crawled.toLocaleString()}${s.duplicate_of ? `<div class="text-[11px] text-amber-700 font-normal mt-1">Trùng kết nối #${s.duplicate_of}; chu kỳ chỉ đọc một nguồn</div>` : ''}</td>
+              <td class="py-2.5 px-3 text-center">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isActive ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500'}">
+                  ${isActive ? 'ĐANG CHẠY' : 'TẠM DỪNG'}
+                </span>
+              </td>
+              <td class="py-2.5 px-3 text-right">
+                ${isActive ? `<button onclick="recheckSource(${s.id})" class="text-xs font-semibold text-blue-600 mb-2 block">Kiểm tra lại</button>` : ''}<button onclick="toggleSourceStatus(${s.id})" class="text-xs font-semibold ${isActive ? 'text-amber-600 hover:text-amber-700' : 'text-emerald-600 hover:text-emerald-700'} hover:underline">
+                  ${isActive ? 'Tạm dừng' : 'Kích hoạt'}
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (e) {
+        console.error('Lỗi nạp nguồn:', e);
+      }
+    }
+
+    async function addNewSource() {
+      const name = document.getElementById('new-src-name').value.trim();
+      const type = document.getElementById('new-src-type').value;
+      const url = document.getElementById('new-src-url').value.trim();
+
+      if (!name || !url) {
+        alert('Vui lòng nhập đầy đủ Tên nguồn và URL!');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/sources', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, type, url })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          document.getElementById('new-src-name').value = '';
+          document.getElementById('new-src-url').value = '';
+          loadSources();
+          alert(`Đã thêm nguồn "${name}" vào danh sách theo dõi thành công!`);
+        } else {
+          alert(data.message || 'Không thể thêm nguồn');
+        }
+      } catch (e) {
+        alert('Lỗi kết nối');
+      }
+    }
+
+    async function toggleSourceStatus(id) {
+      try {
+        const res = await fetch('/api/sources/toggle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id })
+        });
+        if (res.ok) loadSources();
+      } catch (e) {}
+    }
+
+    async function recheckSource(id) {
+      const response = await fetch('/api/sources/recheck', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
+      const result = await response.json();
+      alert(response.ok ? 'Đã đưa nguồn vào hàng đợi kiểm tra lại. Xem kết quả trong nhật ký và trạng thái nguồn.' : result.message);
+      setTimeout(loadSources, 7000);
+    }
+
+    function setLogPreset(preset) {
+      currentPreset = preset;
+      document.getElementById('log-date-filter').value = '';
+      
+      // Update button styles
+      ['today', '3days', 'all'].forEach(p => {
+        const btn = document.getElementById(`preset-${p}`);
+        if (p === preset) {
+          btn.className = 'text-xs px-2.5 py-1 bg-blue-50 text-blue-700 font-semibold rounded-lg border border-blue-200';
+        } else {
+          btn.className = 'text-xs px-2.5 py-1 bg-slate-50 text-slate-600 hover:bg-slate-100 rounded-lg border border-slate-200';
+        }
+      });
+      loadLogs();
+    }
+
+    async function loadLogs() {
+      try {
+        const dateVal = document.getElementById('log-date-filter').value;
+        let url = '/api/logs?';
+        if (dateVal) {
+          url += `date=${encodeURIComponent(dateVal)}`;
+        } else if (currentPreset && currentPreset !== 'all') {
+          url += `preset=${encodeURIComponent(currentPreset)}`;
+        }
+
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const data = await res.json();
+        const box = document.getElementById('admin-log-box');
+        if (!box) return;
+
+        if (!data.logs || data.logs.length === 0) {
+          box.innerHTML = '<div class="text-slate-500 italic">Không có sự kiện ghi nhận trong mốc thời gian này.</div>';
+          return;
+        }
+
+        box.innerHTML = data.logs.map(l => {
+          const color = l.level === 'ERROR' ? 'text-rose-400' : (l.level === 'WARN' ? 'text-amber-400' : 'text-emerald-400');
+          const time = metricTime(l.time);
+          return `
+            <div class="flex items-start gap-2 leading-relaxed">
+              <span class="text-slate-500 shrink-0 font-mono text-[11px]">[${time}]</span>
+              <span class="${color} font-bold shrink-0 text-[11px]">[${l.level}]</span>
+              <span class="text-blue-300 font-medium shrink-0">[${escapeHTML(l.source)}]:</span>
+              <span class="text-slate-200 break-words">${escapeHTML(l.msg)}</span>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        console.error('Lỗi nạp logs:', e);
+      }
+    }
+
+    async function loadModeration() {
+      try {
+        const res = await fetch('/api/jobs?include_flagged=1');
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = document.getElementById('flagged-jobs-list');
+        const flagged = (data.jobs || []).filter(j => j.is_flagged || j.risk_score >= 50);
+
+        if (flagged.length === 0) {
+          list.innerHTML = '<div class="text-xs text-slate-500 py-2">Hiện tại không có tin nào bị cảnh báo rủi ro cao.</div>';
+          return;
+        }
+
+        list.innerHTML = flagged.map(j => `
+          <div class="p-3 bg-red-50/50 border border-red-200 rounded-xl flex items-center justify-between text-xs">
+            <div>
+              <div class="font-bold text-red-900">${escapeHTML(j.title)}</div>
+              <div class="text-slate-600">${escapeHTML(j.company)} · Điểm rủi ro: <span class="font-bold text-red-600">${j.risk_score}/100</span></div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="moderate(${j.id}, 'approve')" class="px-2.5 py-1 bg-emerald-600 text-white rounded font-medium hover:bg-emerald-700">Duyệt tin</button>
+              <button onclick="moderate(${j.id}, 'ban')" class="px-2.5 py-1 bg-rose-600 text-white rounded font-medium hover:bg-rose-700">Chặn tin</button>
+            </div>
+          </div>
+        `).join('');
+      } catch (e) {}
+    }
+
+    async function moderate(id, action) {
+      try {
+        const res = await fetch('/api/jobs/moderate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, action })
+        });
+        if (res.ok) loadModeration();
+      } catch (e) {}
+    }
+
+    async function importJob(event) {
+      event.preventDefault();
+      const form = document.getElementById('job-import-form');
+      const status = document.getElementById('job-import-result');
+      const data = Object.fromEntries(new FormData(form));
+      data.source_id = Number(document.getElementById('import-source').value);
+      status.textContent = 'Đang xác minh bài tuyển dụng...';
+      const button = form.querySelector('button'); button.disabled = true;
+      try {
+        const res = await fetch('/api/jobs/import', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.message || 'Không nhập được tin');
+        status.textContent = `Đã nhập tin #${result.job.id}${result.job.is_flagged ? ' — cần duyệt rủi ro' : ''}.`;
+        loadModeration();
+      } catch (error) { status.textContent = error.message; }
+      finally { button.disabled = false; }
+    }
+
+    function escapeHTML(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>'"]/g, tag => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+      }[tag] || tag));
+    }
+
+    // Khởi chạy khi vào trang
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSources();
+      loadLogs();
+      loadModeration();
+      loadSystemStatus();
+      setInterval(() => { if (!document.hidden) loadSystemStatus(); }, 15000);
+      setInterval(loadLogs, 5000);
+    });
+  </script>
+</body>
+</html>

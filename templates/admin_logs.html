@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nhật ký hệ thống · A6 CareerHub</title>
+  <link rel="stylesheet" href="/static/admin-logs.css">
+  <script src="/static/admin-logs.js" defer></script>
+</head>
+<body>
+  <header><div class="header-inner"><a class="brand" href="/admin"><span class="brand-icon">A6</span><span>CareerHub <small>Quản trị hệ thống</small></span></a><nav aria-label="Điều hướng quản trị"><a href="/admin">← Tổng quan</a><span class="admin-badge">Quản trị viên: admin</span><form action="/admin/logout" method="post"><button class="quiet" type="submit">Đăng xuất</button></form></nav></div></header>
+  <main>
+    <div class="page-heading"><div><p class="eyebrow">GIÁM SÁT & CHẨN ĐOÁN</p><h1>Nhật ký hệ thống</h1><p>Theo dõi quá trình thu thập dữ liệu và tra cứu các cảnh báo. Thời gian hiển thị theo giờ Việt Nam (UTC+7).</p></div></div>
+    <section class="panel" aria-labelledby="filters-title">
+      <div class="panel-heading"><h2 id="filters-title">Bộ lọc nhật ký</h2><button type="button" class="quiet" id="reset-filters">Đặt lại</button></div>
+      <form id="log-filters">
+        <div class="filter-grid">
+          <label>Mức độ<select name="level" id="level"><option value="all">Tất cả mức độ</option><option value="INFO">INFO</option><option value="WARN">WARN</option><option value="ERROR">ERROR</option></select></label>
+          <label>Loại cảnh báo<select name="category" id="category"><option value="all">Tất cả loại cảnh báo</option></select></label>
+          <label>Nguồn dữ liệu<select name="source" id="source"><option value="all">Tất cả nguồn</option></select></label>
+          <label>Khoảng thời gian<select name="preset" id="preset"><option value="today">Hôm nay</option><option value="3days">3 ngày qua</option><option value="7days">7 ngày qua</option><option value="all">Toàn bộ thời gian</option></select></label>
+          <label>Ngày cụ thể<input type="date" name="date" id="date"><small>Ưu tiên ngày này khi được chọn.</small></label>
+          <label class="search">Tìm trong nội dung<input name="q" id="q" type="search" maxlength="200" placeholder="Ví dụ: HTTP 404, tên công việc…"></label>
+        </div>
+        <div class="filter-actions"><button type="submit" class="primary" id="apply-filters">Áp dụng bộ lọc</button><button type="button" id="refresh-logs">Làm mới</button><label class="auto-refresh"><input type="checkbox" id="auto-refresh"> Tự làm mới mỗi 15 giây</label></div>
+      </form>
+    </section>
+    <section class="panel results" aria-labelledby="results-title">
+      <div class="panel-heading result-heading"><div><h2 id="results-title">Sự kiện đã ghi nhận</h2><p id="result-summary" aria-live="polite">Đang tải nhật ký…</p></div><a class="button" id="export-logs" href="/api/admin/logs/export?preset=today">Xuất CSV theo bộ lọc</a></div>
+      <p class="export-note">CSV xuất tối đa 10.000 bản ghi khớp bộ lọc. Loại cảnh báo được xác định từ nội dung log; thông báo gốc được giữ nguyên.</p>
+      <p id="log-error" class="error-message" role="alert" hidden></p>
+      <div class="table-scroll"><table><caption class="sr-only">Nhật ký quản trị theo bộ lọc</caption><thead><tr><th scope="col">Thời gian · UTC+7</th><th scope="col">Mức độ</th><th scope="col">Nguồn</th><th scope="col">Loại cảnh báo</th><th scope="col">Nội dung</th></tr></thead><tbody id="log-rows"><tr><td colspan="5" class="empty">Đang tải nhật ký…</td></tr></tbody></table></div>
+      <div class="pagination"><label>Số dòng <select id="page-size"><option value="50">50</option><option value="100">100</option><option value="200">200</option></select></label><span id="page-summary">Trang 1</span><div><button type="button" id="previous-page" disabled>← Trước</button><button type="button" id="next-page" disabled>Sau →</button></div></div>
+    </section>
+  </main>
+</body>
+</html>

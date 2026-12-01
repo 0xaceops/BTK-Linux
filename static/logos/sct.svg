@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="20" fill="#0369A1" fill-opacity="0.1"/>
+  <path d="M22 52 L50 36 L78 52 L50 68 Z" fill="#0284C7"/>
+  <path d="M22 52 L50 68 V80 L22 64 Z" fill="#0369A1"/>
+  <path d="M78 52 L50 68 V80 L78 64 Z" fill="#075985"/>
+  <path d="M22 38 L50 22 L78 38 L50 54 Z" fill="#38BDF8"/>
+  <text x="50" y="74" font-family="system-ui, sans-serif" font-size="15" font-weight="900" fill="#0C4A6E" text-anchor="middle" letter-spacing="1.5">SCT</text>
+</svg>

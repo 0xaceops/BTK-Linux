@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 50" width="140" height="50">
+  <rect width="140" height="50" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+  <circle cx="25" cy="25" r="14" fill="#1877f2"/>
+  <path d="M27 25 H24.5 V33 H21 V25 H19 V22 H21 V20.2 C21 18.2 22.2 17 24.2 17 C25.1 17 25.8 17.1 25.8 17.1 V19.2 H24.8 C23.8 19.2 23.5 19.8 23.5 20.4 V22 H25.7 Z" fill="#ffffff"/>
+  <text x="48" y="27" fill="#1877f2" font-family="'Segoe UI', Roboto, sans-serif" font-weight="700" font-size="12">FACEBOOK</text>
+  <text x="48" y="38" fill="#64748b" font-family="'Segoe UI', Roboto, sans-serif" font-weight="500" font-size="9">Cộng đồng tuyển dụng</text>
+</svg>

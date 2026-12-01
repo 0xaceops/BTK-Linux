@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 50" width="140" height="50">
+  <rect width="140" height="50" rx="6" fill="#ffffff"/>
+  <g transform="translate(12, 10)">
+    <polygon points="12,4 4,24 20,24" fill="#0f172a"/>
+    <polygon points="12,12 8,21 16,21" fill="#ffffff"/>
+    <text x="26" y="22" fill="#0f172a" font-family="'Segoe UI', Roboto, sans-serif" font-weight="900" font-size="21" letter-spacing="1.5">AXON</text>
+  </g>
+</svg>

@@ -1,0 +1,87 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: careerhub
+      POSTGRES_USER: careerhub
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U careerhub -d careerhub"]
+      interval: 5s
+      retries: 15
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a $$REDIS_PASSWORD ping | grep PONG"]
+      interval: 5s
+      retries: 15
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    restart: unless-stopped
+  api:
+    build: .
+    environment: &app_env
+      DATABASE_URL: postgresql+psycopg://careerhub:${POSTGRES_PASSWORD}@db:5432/careerhub
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      ADMIN_API_KEY: ${ADMIN_API_KEY:?Set ADMIN_API_KEY in .env}
+      AI_SERVICE_URL: http://ai:8890
+      SECRET_KEY: ${SECRET_KEY:-}
+      PUBLIC_HTTPS: ${PUBLIC_HTTPS:-0}
+      HOST_METRICS_FILE: /run/careerhub-monitor/host.json
+      MONITOR_NODES_FILE: /run/monitor-private/nodes.json
+      CRAWL_JOBS_PER_SOURCE: ${CRAWL_JOBS_PER_SOURCE:-60}
+      CRAWL_LIST_PAGES: ${CRAWL_LIST_PAGES:-3}
+      CRAWL_MAX_PER_EMPLOYER: ${CRAWL_MAX_PER_EMPLOYER:-6}
+    volumes:
+      - ./runtime/monitoring:/run/careerhub-monitor:ro
+      - ./runtime/monitor-private:/run/monitor-private:ro
+      - ./reports:/app/reports
+    ports:
+      - "127.0.0.1:${CAREERHUB_BIND_PORT:-8888}:8888"
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    restart: unless-stopped
+  worker:
+    build: .
+    command: celery -A backend.tasks.celery_app worker --loglevel=info --concurrency=2
+    environment: *app_env
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    restart: unless-stopped
+  beat:
+    build: .
+    command: celery -A backend.tasks.celery_app beat --loglevel=info
+    environment: *app_env
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    restart: unless-stopped
+  ai:
+    build:
+      context: .
+      dockerfile: Dockerfile.ai
+    command: gunicorn -b 0.0.0.0:8890 --workers 1 --timeout 180 backend.ai_server:app
+    environment:
+      AI_MODEL: ${AI_MODEL:-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
+    volumes: ["ai_models:/home/appuser/.cache/huggingface"]
+    expose: ["8890"]
+    restart: unless-stopped
+  public:
+    image: nginx:alpine
+    ports: ["127.0.0.1:${CAREERHUB_WEB_PORT:-8899}:8080"]
+    volumes:
+      - ./deploy/public.nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [api]
+    restart: unless-stopped
+volumes:
+  postgres_data:
+  redis_data:
+  ai_models:

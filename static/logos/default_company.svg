@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 50" width="140" height="50">
+  <rect width="140" height="50" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+  <g transform="translate(10, 10)">
+    <circle cx="15" cy="15" r="14" fill="#3b82f6"/>
+    <text x="15" y="20" fill="#ffffff" font-family="'Segoe UI', Roboto, sans-serif" font-weight="bold" font-size="14" text-anchor="middle">CORP</text>
+    <text x="36" y="21" fill="#334155" font-family="'Segoe UI', Roboto, sans-serif" font-weight="700" font-size="14">DOANH NGHIỆP</text>
+  </g>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="20" fill="#0284C7" fill-opacity="0.08"/>
+  <circle cx="42" cy="40" r="16" fill="#0284C7" fill-opacity="0.85"/>
+  <circle cx="58" cy="40" r="16" fill="#E11D48" fill-opacity="0.85"/>
+  <path d="M50 28 C54 32 56 36 56 40 C56 44 54 48 50 52 C46 48 44 44 44 40 C44 36 46 32 50 28 Z" fill="#4338CA"/>
+  <text x="50" y="76" font-family="system-ui, sans-serif" font-size="12" font-weight="900" fill="#0F172A" text-anchor="middle" letter-spacing="1">PERSOL</text>
+</svg>

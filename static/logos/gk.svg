@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="20" fill="#2563EB" fill-opacity="0.1"/>
+  <rect x="25" y="30" width="50" height="34" rx="4" fill="#2563EB"/>
+  <line x1="38" y1="30" x2="38" y2="64" stroke="#60A5FA" stroke-width="2"/>
+  <line x1="50" y1="30" x2="50" y2="64" stroke="#60A5FA" stroke-width="2"/>
+  <line x1="62" y1="30" x2="62" y2="64" stroke="#60A5FA" stroke-width="2"/>
+  <text x="50" y="82" font-family="system-ui, sans-serif" font-size="12" font-weight="900" fill="#1E40AF" text-anchor="middle" letter-spacing="1">GK LOGISTICS</text>
+</svg>

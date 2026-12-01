@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 50" width="140" height="50">
+  <rect width="140" height="50" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+  <g transform="translate(10, 10)">
+    <path d="M15 3 L27 8 V17 C27 24 15 28 15 28 C15 28 3 24 3 17 V8 Z" fill="#0284c7"/>
+    <path d="M11 15 L14 18 L20 12" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+  <text x="46" y="27" fill="#0369a1" font-family="'Segoe UI', Roboto, sans-serif" font-weight="800" font-size="15">NCS</text>
+  <text x="46" y="38" fill="#64748b" font-family="'Segoe UI', Roboto, sans-serif" font-weight="600" font-size="8">CYBER SECURITY</text>
+</svg>

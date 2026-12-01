@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 50" width="140" height="50">
+  <rect width="140" height="50" rx="6" fill="#ffffff"/>
+  <g transform="translate(10, 10)">
+    <text x="5" y="22" fill="#0055a5" font-family="'Segoe UI', Roboto, sans-serif" font-weight="900" font-size="20">mobi</text>
+    <text x="56" y="22" fill="#e60012" font-family="'Segoe UI', Roboto, sans-serif" font-weight="900" font-size="20">fone</text>
+    <circle cx="48.5" cy="8" r="2.5" fill="#e60012"/>
+  </g>
+</svg>
