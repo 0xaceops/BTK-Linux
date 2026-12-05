@@ -6,6 +6,8 @@ Luồng: agent từng Ubuntu → HTTPS hoặc IP gateway qua VPN → API trung t
 
 Agent mới gửi thêm trạng thái, healthcheck, CPU và RAM từng container. Installer cài một bộ đọc Docker riêng bằng systemd; agent chỉ đọc snapshot đã lọc. Cách cài mới/cập nhật nằm trong [hướng dẫn giám sát Docker](DOCKER-MONITORING.md).
 
+**Bàn giao file mà không chia sẻ mật khẩu Ubuntu:** làm theo [hướng dẫn gửi agent riêng](AGENT-HANDOFF.md). Người quản trị lấy file bằng tài khoản của chính mình, gửi đúng file cho từng người; người nhận tự cài trên VM của mình.
+
 ## 1. Gateway trung tâm
 
 Gateway chạy bản API mới với Redis, đặt `MONITOR_NODES_FILE` tới registry. docker-compose.yml và docker-compose.cluster.yml đã có mount `runtime/monitor-private` chỉ đọc vào gateway. Không chuyển toàn bộ runtime Windows vào Ubuntu. Registry và agent config đều ngoài Docker build/Git.

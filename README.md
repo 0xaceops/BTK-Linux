@@ -6,6 +6,8 @@ Hệ thống thu thập tin tuyển dụng, phân tích mẫu thị trường v�
 
 **Giám sát container Docker trên từng VM:** [cài mới, cập nhật agent và kiểm tra](deploy/DOCKER-MONITORING.md). Xem trạng thái, healthcheck, CPU và RAM theo đúng máy Ubuntu trong quản trị và Telegram.
 
+**Gửi agent riêng, không chia sẻ mật khẩu Ubuntu:** [hướng dẫn bàn giao và chuyển máy AI](deploy/AGENT-HANDOFF.md).
+
 ## Một hệ thống chung trên 4–5 Ubuntu Server
 
 Mọi máy clone cùng repo nhưng dùng cấu hình riêng theo vai trò. Web và Crawler kết nối một PostgreSQL/Redis chung; AI chạy trên VM riêng. Với 4 VM, Monitoring chạy cùng Web; với 5 VM, Monitoring có máy riêng.

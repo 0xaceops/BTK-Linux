@@ -178,6 +178,8 @@ sudo docker compose -f docker-compose.cluster.yml logs --tail 40 crawler schedul
 
 Người 1 đăng ký agent trên Web và chuyển đúng file khóa cho từng máy theo [hướng dẫn giám sát](deploy/UBUNTU-MONITORING.md). Mỗi bạn cài agent trên chính VM mình, ngoài Docker.
 
+Để không phải chia sẻ mật khẩu Ubuntu, dùng [quy trình gửi riêng file agent](deploy/AGENT-HANDOFF.md): Người 1 chỉ gửi `vm2.json`/`vm3.json`/`vm4.json` cho đúng người nhận; mỗi người tự nhập mật khẩu của mình khi cài. Tài liệu này cũng có bước chuyển sang máy AI mới.
+
 Installer mới cài luôn bộ đọc Docker. Nếu đã cài agent bản cũ, cả nhóm cập nhật theo [hướng dẫn giám sát container từng VM](deploy/DOCKER-MONITORING.md); Người 1 cập nhật Web trước, sau đó mỗi bạn chạy lại installer với khóa đang có. Không cần tạo khóa mới hoặc thêm agent vào nhóm Docker.
 
 Telegram hub đặt trên VM1. Trước khi chuyển bot từ Windows, dừng bộ giám sát Windows và chuyển cấu hình riêng theo [hướng dẫn Telegram](deploy/UBUNTU-CLUSTER.md#7-telegram-và-monitoring-hub). Chỉ một hub chạy bot; các VM khác không cần token Telegram.
