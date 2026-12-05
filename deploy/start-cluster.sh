@@ -9,6 +9,14 @@ cd -- "$project_dir"
 python3 deploy/check_cluster.py --role "$role" --env-file .env --check-bind --network
 install -d -m 0755 runtime runtime/monitor-private
 install -d -o 1000 -g 1000 -m 0755 reports runtime/monitoring runtime/scheduler
-docker compose --env-file .env -f docker-compose.cluster.yml --profile "$role" up -d "$build_option"
-if [[ "$role" == web ]]; then docker compose --env-file .env -f docker-compose.cluster.yml exec -T web nginx -s reload; fi
-docker compose --env-file .env -f docker-compose.cluster.yml --profile "$role" ps
+compose=(docker compose --env-file .env -f docker-compose.cluster.yml --profile "$role")
+if [[ "$role" == crawler ]]; then
+    if [[ "$build_option" == --build ]]; then "${compose[@]}" build crawler scheduler; fi
+    # Initialize schema/sources before either worker or scheduler can query an empty DB.
+    "${compose[@]}" run --rm --no-deps crawler python -m backend.seed
+    "${compose[@]}" up -d --no-build
+else
+    "${compose[@]}" up -d "$build_option"
+fi
+if [[ "$role" == web ]]; then "${compose[@]}" exec -T web nginx -s reload; fi
+"${compose[@]}" ps

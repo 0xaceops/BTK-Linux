@@ -34,12 +34,15 @@ def read_env(path):
 def validate(values,role):
     if role not in ROLES: raise ValueError('Unknown VM role')
     for key in ('WEB_IP','CRAWLER_IP','DATA_IP','AI_IP','MONITOR_IP'):
+        if key == 'AI_IP' and not values.get(key) and role not in ('web','ai'):
+            continue  # Database/crawler/monitoring do not connect to AI.
         try:address=ipaddress.ip_address(values.get(key,''))
         except ValueError:raise ValueError(key+' must be a private IPv4 or VPN IPv4 address') from None
         if address.version!=4 or not any(address in network for network in PRIVATE_NETWORKS):
             raise ValueError(key+' must use LAN or VPN, not a public/loopback address')
-    if len({values[k] for k in ('WEB_IP','CRAWLER_IP','DATA_IP','AI_IP')})!=4:
-        raise ValueError('Web, crawler, database and AI must use four distinct VM IPs')
+    node_ips = [values[k] for k in ('WEB_IP','CRAWLER_IP','DATA_IP','AI_IP') if values.get(k)]
+    if len(set(node_ips)) != len(node_ips):
+        raise ValueError('Configured Web, crawler, database and AI must use distinct VM IPs')
     for key in SECRET_KEYS[role]:
         value=values.get(key,'')
         if len(value)<24 or value.upper().startswith(('CHANGE_ME','REPLACE_')):
@@ -56,6 +59,14 @@ def validate(values,role):
         if values.get('MONITOR_MODE')!='cluster':raise ValueError('Set MONITOR_MODE=cluster on the monitoring hub')
 
 
+def network_targets(values, role):
+    targets=[]
+    if role in ('web','crawler'):targets.extend([(values['DATA_IP'],5432),(values['DATA_IP'],6379)])
+    if role=='web':targets.append((values['AI_IP'],8890))
+    if role=='monitoring':targets.append((values['WEB_IP'],8888))
+    return targets
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--role',choices=ROLES,required=True)
@@ -68,11 +79,7 @@ def main():
         if args.check_bind:
             with socket.socket() as probe:probe.bind((values[ROLE_IP[args.role]],0))
         if args.network:
-            targets=[]
-            if args.role in ('web','crawler'):targets.extend([(values['DATA_IP'],5432),(values['DATA_IP'],6379)])
-            if args.role=='web':targets.append((values['AI_IP'],8890))
-            if args.role in ('crawler','monitoring'):targets.append((values['WEB_IP'],8888))
-            for host,port in targets:
+            for host,port in network_targets(values,args.role):
                 with socket.create_connection((host,port),timeout=4):pass
         print('Configuration valid for role:',args.role)
     except (ValueError,OSError) as exc:

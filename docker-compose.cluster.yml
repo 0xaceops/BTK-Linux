@@ -1,5 +1,6 @@
 # One checkout per Ubuntu VM. See deploy/UBUNTU-CLUSTER.md.
 # Profiles select services on THIS host; they do not deploy to other hosts.
+# AI_IP may be empty for database/crawler; start-cluster.sh requires it for web/ai.
 services:
   gateway:
     profiles: [web, node1]
@@ -10,7 +11,7 @@ services:
       REDIS_URL: redis://:${REDIS_PASSWORD:-}@${DATA_IP}:6379/0
       ADMIN_API_KEY: ${ADMIN_API_KEY:-}
       SECRET_KEY: ${SECRET_KEY:-}
-      AI_SERVICE_URL: http://${AI_IP:?Set AI_IP}:8890
+      AI_SERVICE_URL: http://${AI_IP:-127.0.0.1}:8890
       TRUST_PROXY: "1"
       PUBLIC_HTTPS: ${PUBLIC_HTTPS:-0}
       HOST_METRICS_FILE: /run/careerhub-monitor/host.json
@@ -94,7 +95,7 @@ services:
     command: gunicorn -b 0.0.0.0:8890 --workers 1 --timeout 180 backend.ai_server:app
     environment:
       AI_MODEL: ${AI_MODEL:-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
-    ports: ["${AI_IP}:8890:8890"]
+    ports: ["${AI_IP:-127.0.0.1}:8890:8890"]
     volumes: ["ai_models:/home/appuser/.cache/huggingface"]
     restart: unless-stopped
 

@@ -47,6 +47,8 @@ MONITOR_IP=100.64.0.11
 
 Cả bốn file `.env` phải điền cùng bảng IP. Với 4 máy, `MONITOR_IP` bằng `WEB_IP`.
 
+Nếu đã có IP Web/Crawler/Database nhưng chưa có IP AI, đặt `AI_IP=` trống. Người 3 có thể chạy Database, sau đó Người 2 chạy Crawler bằng script mới; script tự tạo bảng và nguồn trước khi chạy. Web và AI cần đợi IP AI thật. Khi đủ máy, điền cùng IP AI vào các cấu hình; không điền IP mẫu để giả lập kết nối.
+
 Cho phép các kết nối cần thiết trong LAN/VPN:
 
 | Đích | Cổng TCP | Máy được kết nối |
@@ -143,7 +145,7 @@ curl --fail http://127.0.0.1:8888/health
 
 ## 5. Người 2 chạy Crawler cuối cùng
 
-Sau khi Web đã khởi tạo database:
+Sau khi Database đã chạy (script Crawler mới tự khởi tạo bảng và nguồn nếu Web chưa chạy):
 
 ```bash
 cd /opt/careerhub

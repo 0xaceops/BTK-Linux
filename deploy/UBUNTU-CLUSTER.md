@@ -22,6 +22,8 @@ Số người không quyết định số VM. Các profile cũ `node1`…`node5`
 
 Các VM cần cùng LAN có định tuyến được hoặc cùng VPN riêng, chẳng hạn Tailscale. IP `100.64.0.11`…`.15` trong các file chỉ là **ví dụ**, không phải IP máy thật của nhóm. Ghi lại IP thật rồi thay thống nhất `WEB_IP`, `CRAWLER_IP`, `DATA_IP`, `AI_IP`, `MONITOR_IP` trong tất cả file `.env`. IP dùng để bind phải đang được gán trên đúng VM đó.
 
+**Nếu chưa có IP máy AI:** để `AI_IP=` trống trên Database/Crawler; hai vai trò này khởi động được độc lập sau khi điền ba IP còn lại và mật khẩu. Crawler chỉ cần kết nối PostgreSQL/Redis; script tự khởi tạo bảng và nguồn trước khi bật worker/scheduler. Web và AI vẫn cần IP AI thật, Web cần dịch vụ AI mở cổng 8890. Không dùng IP minh họa thay cho máy AI chưa có.
+
 | Đích | Cổng TCP | Máy cần truy cập |
 | --- | --- | --- |
 | Web | 8080 | Trình duyệt thành viên qua LAN/VPN |
@@ -84,7 +86,7 @@ sudo bash deploy/start-cluster.sh ai
 # 3. VM1: sau khi Database/Redis/AI đã mở cổng
 sudo bash deploy/start-cluster.sh web
 
-# 4. VM2: sau khi Web khởi tạo schema
+# 4. VM2: sau khi Database hoạt động; script tự khởi tạo schema/nguồn
 sudo bash deploy/start-cluster.sh crawler
 
 # 5. VM5, hoặc VM1 khi dùng 4 máy: Uptime Kuma, nếu nhóm cần
