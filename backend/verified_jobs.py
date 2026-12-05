@@ -133,7 +133,7 @@ def sections(html, initial=None):
     labels = {
         'responsibilities': ('responsibilities', 'key responsibilities', 'main responsibilities', 'about the role', 'the role', 'what you will be doing', "what you'll be doing", "what you'll actually do", "what you'll do", 'what you will do', 'your role', 'job description', 'mô tả công việc', 'mô tả', 'nhiệm vụ', 'trách nhiệm chính'),
         'requirements': ('requirements', 'requirements and qualifications', 'skills and qualifications', 'required skills', 'qualifications', 'you have', 'work hours & meetings', 'what we look for', 'what you bring', "what you'll bring", 'what you need', 'what you need to be successful', 'nice to have', 'as part of our tech stack, we use', 'yêu cầu công việc', 'yêu cầu ứng viên', 'yêu cầu', 'kỹ năng', 'about you', 'your experience', 'your skills and experience'),
-        'benefits': ('benefits', 'what we offer', 'what company offers', "what you'll get", "why you'll love working here", 'phúc lợi', 'đãi ngộ', 'quyền lợi ứng viên', 'quyền lợi', 'perks', 'compensation'),
+        'benefits': ('benefits', 'what we offer', 'what company offers', "what you'll get", "why you'll love working here", 'phúc lợi', 'đãi ngộ', 'quyền lợi ứng viên', 'quyền lợi được hưởng', 'quyền lợi', 'perks', 'compensation'),
     }
     current = initial
 
@@ -194,6 +194,10 @@ def sections(html, initial=None):
         for child in node.children:
             if isinstance(child, Tag):
                 walk(child)
+            elif isinstance(child, NavigableString):
+                # Some providers put section labels as bare text between <p>
+                # blocks. Preserve those transitions instead of merging the JD.
+                append(str(child))
     walk(soup)
     return result
 

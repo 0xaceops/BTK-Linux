@@ -10,7 +10,7 @@ from sqlalchemy import select
 from .db import Session
 from .models import Source, Job
 from .services import add_log, snapshot
-from .verified_jobs import checked_get
+from .verified_jobs import checked_get, reject_access_wall
 from .source_http import explain_error
 from .crawlers import crawl_source
 
@@ -42,6 +42,7 @@ def main():
             try:
                 response = checked_get(source.url)
                 soup = BeautifulSoup(response.text, 'html.parser')
+                reject_access_wall(soup)
                 result.update(http_status=response.status_code, final_url=response.url,
                               title=soup.title.get_text(' ',strip=True) if soup.title else '')
                 if source.type == 'facebook_group' and not soup.select('a[href*="/posts/"],a[href*="/permalink/"]'):

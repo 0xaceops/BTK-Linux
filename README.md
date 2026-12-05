@@ -132,7 +132,7 @@ Mời nhóm bằng link mời riêng của kênh. Thành viên dùng /start tron
 
 ## Bổ sung nguồn Việt Nam đa ngành và địa phương
 
-Bốn adapter công khai trong `backend/vietnam_sources.py`:
+Bảy adapter công khai trong `backend/vietnam_sources.py`:
 
 | Nguồn | Trang danh sách | Phạm vi bổ sung |
 | --- | --- | --- |
@@ -140,6 +140,9 @@ Bốn adapter công khai trong `backend/vietnam_sources.py`:
 | CareerLink | https://www.careerlink.vn/vieclam/tim-kiem-viec-lam | Văn phòng, kỹ thuật, sản xuất và các ngành khác |
 | Hoteljob | https://www.hoteljob.vn/ | Khách sạn, nhà hàng, khu nghỉ dưỡng |
 | Vieclamnhamay | https://vieclamnhamay.vn/ | Nhà máy, khu công nghiệp, kỹ thuật và vận hành |
+| 123job | https://123job.vn/viec-lam | Nhiều ngành; có danh mục tỉnh/thành |
+| Timviec365 | https://timviec365.vn/viec-lam | Kỹ thuật, sản xuất, văn phòng và các ngành khác |
+| Glints Việt Nam | https://glints.com/vn/opportunities/jobs/explore?country=VN | Marketing, kinh doanh, nhân sự và các ngành khác |
 
 Khởi động API tự đăng ký nguồn còn thiếu; giữ nguyên nguồn quản trị viên đã tạm dừng. Muốn đồng bộ ngay trên Windows hoặc Ubuntu:
 
@@ -149,9 +152,9 @@ docker compose exec -T api python -m backend.add_vietnam_sources --crawl --quota
 
 Có thể chọn `--hosts jobsgo.vn,careerlink.vn`. Báo cáo trước/sau và số bản ghi mới nằm trong `reports/vietnam-sources-latest.json`; thư mục reports của API được gắn vào host. Lệnh không cần đổi schema. Scheduler hiện có tự dùng adapter tương ứng cho nguồn đang bật.
 
-Mỗi nguồn đọc mặc định 3 trang: trang chính và các trang địa phương được chính nguồn liên kết, ưu tiên ngoài Hà Nội/TP.HCM và luân phiên qua các chu kỳ. Các danh sách được trộn xen kẽ; giới hạn 60 tin/nguồn và 6 tin/doanh nghiệp/nguồn/chu kỳ. Chỉ lưu khi trang chi tiết, tiêu đề, JD công khai và hạn tuyển hợp lệ; giữ ngày gốc, tách mô tả/yêu cầu/quyền lợi. Form đăng nhập để ứng tuyển không làm loại một JD đã hiển thị đầy đủ, nhưng trang chỉ có bản xem trước vẫn bị loại.
+Mỗi nguồn đọc mặc định tối đa 3 trang danh sách/danh mục: trang chính và các trang địa phương được chính nguồn liên kết, ưu tiên ngoài Hà Nội/TP.HCM và luân phiên qua các chu kỳ. Với 123job, trang danh mục tỉnh/thành cũng nằm trong hạn mức này. Các danh sách được trộn xen kẽ; giới hạn 60 tin/nguồn và 6 tin/doanh nghiệp/nguồn/chu kỳ. Chỉ lưu khi trang chi tiết, tiêu đề, JD công khai và hạn tuyển hợp lệ; giữ ngày gốc, tách mô tả/yêu cầu/quyền lợi. Form đăng nhập để ứng tuyển không làm loại một JD đã hiển thị đầy đủ, nhưng trang chỉ có bản xem trước vẫn bị loại.
 
-Địa phương ưu tiên addressRegion của bốn nguồn này, quận/huyện giữ trong địa chỉ. Các nhãn tỉnh cũ được giữ theo nguồn, chưa quy đổi về ranh giới hành chính hiện hành. Tin nhiều nơi làm việc lưu đủ địa chỉ nhưng thống kê theo nơi chính; thiếu tỉnh chỉ ghi Chưa xác định, không suy đoán. Chống trùng mới có thêm tỉnh/thành chính, vẫn tương thích khóa cũ cùng địa phương. Nhiều tên miền không đồng nghĩa nhiều đơn vị sở hữu độc lập; Hoteljob và Vieclamnhamay có thể cùng hệ sinh thái. Đây là mẫu tuyển dụng trực tuyến có giới hạn, chưa phải thống kê đại diện toàn thị trường hay tỷ trọng ngành thực tế.
+Địa phương ưu tiên addressRegion của các nguồn này, quận/huyện giữ trong địa chỉ. Các nhãn tỉnh cũ được giữ theo nguồn, chưa quy đổi về ranh giới hành chính hiện hành. Tin nhiều nơi làm việc lưu đủ địa chỉ nhưng thống kê theo nơi chính; thiếu tỉnh chỉ ghi Chưa xác định, không suy đoán. Chống trùng mới có thêm tỉnh/thành chính, vẫn tương thích khóa cũ cùng địa phương. Nhiều tên miền không đồng nghĩa nhiều đơn vị sở hữu độc lập; Hoteljob và Vieclamnhamay có thể cùng hệ sinh thái. Đây là mẫu tuyển dụng trực tuyến có giới hạn, chưa phải thống kê đại diện toàn thị trường hay tỷ trọng ngành thực tế.
 
 CareerLink có thể trả màn xác minh người dùng dù HTTP 200. Adapter nhận diện màn này thành access_required, dừng đọc và chờ thử lại; không tính là nguồn đồng bộ thành công khi chưa lấy được JD. Kết quả kiểm chứng hiện tại nằm trong reports/vietnam-expansion-summary.json, gồm trạng thái cuối của từng nguồn, số tin công khai, địa phương, ngành và kiểm tra API. Báo cáo lượt 20261126T170327Z bị gián đoạn bởi WSL Docker; không được coi là một lượt hoàn tất.
 
@@ -175,7 +178,7 @@ Mở /admin/logs từ liên kết Nhật ký hệ thống trong trang quản tr�
 
 GET /api/admin/logs nhận level, category, source, date hoặc preset (today/3days/7days/all), q, page và limit (1–500). GET /api/admin/logs/export dùng cùng bộ lọc, xuất tối đa 10.000 bản ghi CSV. Các tuyến cũ /api/logs và /api/export-logs vẫn được bảo vệ và dùng chung bộ lọc. Trang yêu cầu phiên admin; API/CSV yêu cầu quyền admin, không cho cache. Nginx xóa X-Admin-Key từ yêu cầu qua proxy, chỉ phiên đăng nhập hợp lệ được dùng từ web. Công khai website vẫn tuân theo trạng thái bật/tắt tunnel hiện tại.
 
-Thông báo loại tin của bốn adapter Việt Nam ghi rõ mã lý do: JOB_EXPIRED (kèm hạn tuyển và ngày đăng), JOB_TOO_OLD, MISSING_SOURCE_DATE, MISSING_JOBPOSTING hoặc TITLE_MISMATCH. JobsGO Việc Nhanh không có JSON-LD vẫn được đọc ngày trong header riêng của tin để chẩn đoán hết hạn/tuổi tin; không lấy ngày từ phần việc liên quan. Trang còn mô tả không chứng minh tin còn hạn tuyển. Nhật ký cũ giữ nguyên; kiểm tra lại ghi bản ghi mới và tham chiếu ID cũ. Bộ lọc phân biệt Tin hết hạn tuyển, Liên kết lỗi, Ngày đăng / tin quá cũ và Dữ liệu nguồn / cấu trúc.
+Thông báo loại tin của các adapter Việt Nam ghi rõ mã lý do: JOB_EXPIRED (kèm hạn tuyển và ngày đăng), JOB_TOO_OLD, MISSING_SOURCE_DATE, MISSING_JOBPOSTING hoặc TITLE_MISMATCH. JobsGO Việc Nhanh không có JSON-LD vẫn được đọc ngày trong header riêng của tin để chẩn đoán hết hạn/tuổi tin; không lấy ngày từ phần việc liên quan. Trang còn mô tả không chứng minh tin còn hạn tuyển. Nhật ký cũ giữ nguyên; kiểm tra lại ghi bản ghi mới và tham chiếu ID cũ. Bộ lọc phân biệt Tin hết hạn tuyển, Liên kết lỗi, Ngày đăng / tin quá cũ và Dữ liệu nguồn / cấu trúc.
 
 ## Kết quả so khớp CV
 

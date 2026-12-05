@@ -51,3 +51,30 @@ Mở trang quản trị → bắt đầu crawl. Theo dõi **log mới** ở `/ad
 Đây là kiểm tra từ máy phát triển, chưa xác nhận trạng thái mạng hoặc phiên bản code trên VM2. Báo cáo do chính VM2 chạy ở bước 2 mới xác nhận được kết nối của máy đó. Số 2 là hạn mức thử, không phải tổng số tin của nguồn.
 
 TopCV trả 403 trong lần kiểm tra; các nhóm Facebook không trả feed bài đăng trong phản hồi công khai, LinkedIn gặp thời gian chờ. Những nguồn này chưa được xác nhận crawl thành công. Cần nguồn/API hoặc bản xuất dữ liệu được phép sử dụng khi nội dung yêu cầu quyền truy cập; không dùng ngày crawl thay ngày đăng để bù dữ liệu thiếu.
+
+## Bổ sung 123job, Timviec365 và Glints
+
+Sau khi chạy `git pull` và khởi động lại Crawler ở bước 1, ba nguồn được đăng ký tự động. Để thử lấy ngay mỗi nguồn tối đa 2 tin trên máy 2:
+
+```bash
+sudo docker compose -f docker-compose.cluster.yml exec -T crawler \
+  python -m backend.add_vietnam_sources \
+  --hosts 123job.vn,timviec365.vn,glints.com --crawl --quota 2
+```
+
+Xem kết quả ở `reports/vietnam-sources-latest.json`, sau đó mở trang Việc làm và lọc theo tên nguồn. Cache danh sách có thể cần khoảng 15 giây để hết hạn. Muốn lấy nhiều hơn, chạy crawl trong quản trị theo hạn mức hiện có. Không tự bật lại nguồn đã được quản trị viên tạm dừng.
+
+Kiểm tra ngày 05/12/2026 từ máy phát triển, lưu vào database thử nghiệm riêng:
+
+| Nguồn mới | Tin xác minh được | Địa phương trong lượt thử | Ngày đăng gốc |
+| --- | ---: | --- | --- |
+| 123job | 2 | Hà Nội, Đà Nẵng | 05/12/2026 |
+| Timviec365 | 2 | Đồng Nai | 05/12/2026 |
+| Glints Việt Nam | 2 | Hà Nội, TP. Hồ Chí Minh | 09/11 và 02/12/2026 |
+
+- 123job: tách các nhãn mô tả/yêu cầu/quyền lợi nằm xen giữa đoạn văn; tránh nhập lặp yêu cầu và quyền lợi vào mô tả. Đọc danh mục tỉnh/thành trong cùng hạn mức trang danh sách.
+- Timviec365: đọc đúng từng khối JD dù tiêu đề nằm trong thẻ bọc riêng. Tin cũ được đẩy lên vẫn bị loại theo ngày đăng gốc. Một link trong lượt thử thiếu `JobPosting` nên vẫn ghi `MISSING_JOBPOSTING` và chưa được nhập; các tin khác của nguồn vẫn đồng bộ.
+- Glints: giới hạn danh sách Việt Nam bằng `country=VN`; quận/huyện giữ trong địa chỉ, bộ lọc dùng tỉnh/thành từ dữ liệu nguồn. Phân biệt khối thông tin tổng quan với mô tả JD đầy đủ.
+- Kiểm tra nguồn nhận diện cả màn CAPTCHA trả HTTP 200, không báo là đọc được nguồn khi trang đang yêu cầu xác minh.
+
+Các tin chỉ được nhận khi ngày đăng gốc trong 0–29 ngày và chưa hết hạn. Các bảng tuyển dụng có thể đăng lại cùng một tin; tăng số nguồn không tự chứng minh mẫu đại diện toàn thị trường. Kết quả trên máy phát triển không thay thế lượt kiểm tra mạng từ VM2.

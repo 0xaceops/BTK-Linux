@@ -7,7 +7,7 @@ import time
 from collections import Counter
 from datetime import datetime, timezone
 from itertools import zip_longest
-from urllib.parse import urljoin, urlparse, urlunparse
+from urllib.parse import unquote, urljoin, urlparse, urlunparse
 
 import requests
 from bs4 import BeautifulSoup
@@ -31,6 +31,14 @@ CATALOG = {
         'job':r'^/viec-lam/\d+-[^/]+/?$', 'region':r'^/tim-viec-tai-[^/]+-k\d+/?$'},
     'vieclamnhamay.vn': {'name':'Vieclamnhamay - Nhà máy và KCN', 'url':'https://vieclamnhamay.vn/',
         'job':r'^/viec-lam/\d+-[^/]+/?$', 'region':r'^/tim-viec-tai-[^/]+-k\d+/?$'},
+    '123job.vn': {'name':'123job Việt Nam', 'url':'https://123job.vn/viec-lam',
+        'job':r'^/viec-lam/[^/]+-[A-Za-z0-9]{10}/?$', 'region':r'^/việc-làm-tại-[^/]+/?$',
+        'region_index':'https://123job.vn/browse/location'},
+    'timviec365.vn': {'name':'Timviec365 Việt Nam', 'url':'https://timviec365.vn/viec-lam',
+        'job':r'^/[^/]+-p\d+\.html$', 'region':r'^/viec-lam-tai-[^/]+-c0v\d+/?$'},
+    'glints.com': {'name':'Glints Việt Nam', 'url':'https://glints.com/vn/opportunities/jobs/explore?country=VN',
+        'job':r'^/vn/opportunities/jobs/[^/]+/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}/?$',
+        'region':r'^/vn/job-location/vietnam/[^/]+/?$'},
 }
 
 # Labels actually used by providers, including historical province names.
@@ -88,8 +96,8 @@ def location_fields(node):
 
 LABELS = {
     'responsibilities': ('mô tả công việc','job description','nhiệm vụ chính'),
-    'requirements': ('yêu cầu công việc','yêu cầu ứng viên','kinh nghiệm / kỹ năng chi tiết','kinh nghiệm/kỹ năng chi tiết','requirements'),
-    'benefits': ('quyền lợi được hưởng','quyền lợi','phúc lợi','benefits'),
+    'requirements': ('yêu cầu công việc','yêu cầu ứng viên','yêu cầu','kinh nghiệm / kỹ năng chi tiết','kinh nghiệm/kỹ năng chi tiết','requirements'),
+    'benefits': ('quyền lợi được hưởng','quyền lợi','phúc lợi','benefits','job benefits'),
 }
 
 
@@ -102,10 +110,24 @@ def detail_parts(soup, description, host=''):
         label = normalize_text(heading.get_text(' ',strip=True)).casefold().strip(' :–-')
         key = next((k for k, labels in LABELS.items() if label in labels), None)
         if not key: continue
+        if host == 'glints.com' and key != 'benefits':
+            continue  # "Mô tả công việc" labels its facts grid, not the full JD.
         block = heading.find_next_sibling()
+        if host == 'timviec365.vn' and 'boxTitleSpecific' in heading.parent.get('class', []):
+            candidate = heading.parent.find_next_sibling()
+            block = candidate if candidate and 'boxMainInfoSpecific' in candidate.get('class', []) else None
         if not block or block.name in ('h1','h2','h3','h4','form'): continue
+        if host == '123job.vn' and not block.has_attr('data-collapsible'):
+            continue  # The separate candidate facts grid is not the JD requirements.
+        clean_block = BeautifulSoup(str(block), 'html.parser')
+        for control in clean_block.select('button,form,input,script,style,svg,[aria-hidden="true"]'):
+            control.decompose()
+        # 123job repeats requirements/benefits inside its description block.
+        # Respect the embedded section labels before selecting this section.
+        block_lines = sections(str(clean_block), initial=key)[key] if host == '123job.vn' else html_text(str(clean_block)).splitlines()
         lines = list(dict.fromkeys(re.sub(r'^[•–-]+\s*', '', line).strip()
-            for line in html_text(str(block)).splitlines() if line.strip()))
+            for line in block_lines
+            if line.strip() and normalize_text(line).casefold().strip(' :–-') not in LABELS[key]))
         if lines: result[key] = lines
     # Label variants used inside CareerLink structured descriptions.
     parsed = BeautifulSoup(description or '', 'html.parser')
@@ -217,7 +239,7 @@ def listing_links(soup, base, profile):
     for anchor in soup.select('a[href]'):
         url = canonical_link(base,anchor['href'])
         if not url: continue
-        path = urlparse(url).path
+        path = unquote(urlparse(url).path)
         if re.fullmatch(profile['job'],path):
             if url not in jobs: jobs.append(url)
         elif re.fullmatch(profile['region'],path):
@@ -235,14 +257,27 @@ def collect_vietnam_board(db,source,quota=60):
     profile = CATALOG[host]
     first = checked_get(profile['url'])
     jobs, regions = listing_links(BeautifulSoup(first.text,'html.parser'),first.url,profile)
+    page_limit = max(1,min(10,int(os.getenv('CRAWL_LIST_PAGES','3'))))
+    pages_read = 1
+    # 123job publishes province links in a directory. Count this discovery page
+    # in the same request budget, reserving room for at least one regional list.
+    if profile.get('region_index') and page_limit >= 3 and len(regions) < page_limit - 1:
+        pages_read += 1
+        try:
+            time.sleep(.5)
+            index = checked_get(profile['region_index'])
+            _, additional = listing_links(BeautifulSoup(index.text,'html.parser'),index.url,profile)
+            regions = list(dict.fromkeys(regions + additional))
+        except (ValueError, requests.RequestException) as exc:
+            add_log(db,source.name,'WARN',f'Không đọc được danh mục địa phương {profile["region_index"]}: {str(exc)[:250]}')
     # Prioritize public province links outside the two dominant cities, then rotate.
     regions = [item for item in regions if not any(x in item[0].casefold() for x in ('hồ chí minh','hà nội','tp hcm'))]
     regions.sort(key=lambda item: item[1])
-    page_limit = max(1,min(10,int(os.getenv('CRAWL_LIST_PAGES','3'))))
     cursor = (source.crawl_cursor or 0) % max(1,len(regions))
-    selected = [regions[(cursor+i)%len(regions)] for i in range(min(page_limit-1,len(regions)))] if regions else []
+    selected = [regions[(cursor+i)%len(regions)] for i in range(min(page_limit-pages_read,len(regions)))] if regions else []
     batches = [jobs]
     for label,url in selected:
+        pages_read += 1
         try:
             time.sleep(.5)
             response = checked_get(url)
@@ -252,7 +287,7 @@ def collect_vietnam_board(db,source,quota=60):
             add_log(db,source.name,'WARN',f'Không đọc được danh sách {url}: {str(exc)[:250]}')
     source.crawl_cursor = (cursor+len(selected)) % max(1,len(regions))
     candidates = list(dict.fromkeys(link for row in zip_longest(*batches) for link in row if link))
-    add_log(db,source.name,'INFO',f'Nguồn Việt Nam: đọc {len(batches)} trang, {len(candidates)} link JD; địa phương bổ sung: '+', '.join(label for label,_ in selected))
+    add_log(db,source.name,'INFO',f'Nguồn Việt Nam: kiểm tra {pages_read} trang danh sách/danh mục, {len(candidates)} link JD; địa phương bổ sung: '+', '.join(label for label,_ in selected))
     count = 0
     employers = Counter()
     from .crawl_reporting import DateExclusions

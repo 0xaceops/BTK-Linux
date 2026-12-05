@@ -12,6 +12,9 @@ CANONICAL = {
     'careerlink.vn': 'https://www.careerlink.vn/vieclam/tim-kiem-viec-lam',
     'hoteljob.vn': 'https://www.hoteljob.vn/',
     'vieclamnhamay.vn': 'https://vieclamnhamay.vn/',
+    '123job.vn': 'https://123job.vn/viec-lam',
+    'timviec365.vn': 'https://timviec365.vn/viec-lam',
+    'glints.com': 'https://glints.com/vn/opportunities/jobs/explore?country=VN',
 }
 
 

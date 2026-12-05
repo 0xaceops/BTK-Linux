@@ -192,7 +192,7 @@ def trends(db, market='vietnam'):
                 'province_breakdown':[{'province':key,'jobs':count} for key,count in provinces.most_common()],
                 'representative_of_whole_market':False,
                 'publication_window':'Chỉ tin có ngày đăng gốc 0–29 ngày theo lịch Việt Nam (UTC+7); loại ngày thiếu hoặc ở tương lai.',
-                'deduplication':'Bốn nguồn Việt Nam bổ sung chống trùng theo tiêu đề, doanh nghiệp và tỉnh/thành chính. Tin cũ có thể còn dùng khóa tiêu đề và doanh nghiệp; thống kê địa phương chỉ tính địa điểm chính của tin nhiều nơi làm việc.',
+                'deduplication':'Các adapter Việt Nam bổ sung chống trùng theo tiêu đề, doanh nghiệp và tỉnh/thành chính. Tin cũ có thể còn dùng khóa tiêu đề và doanh nghiệp; thống kê địa phương chỉ tính địa điểm chính của tin nhiều nơi làm việc.',
                 'sampling_limits':f"Giới hạn {os.getenv('CRAWL_JOBS_PER_SOURCE','60')} tin/nguồn/chu kỳ, {os.getenv('CRAWL_LIST_PAGES','3')} trang danh sách. Mẫu luân phiên giữa trang/danh mục để mở rộng nghề, không phản ánh tỷ trọng toàn nguồn. Nguồn lỗi không được xem là không có nhu cầu tuyển dụng.",
                 'notice':'Đây là mẫu tin tuyển dụng trực tuyến thu thập được, chưa đại diện toàn thị trường lao động. Tăng số tin chưa tự khắc phục lệch nguồn, ngành và địa phương.'}
     security = next(i for i in industries if i['id']=='cybersecurity')['growth']
