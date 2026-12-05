@@ -44,6 +44,39 @@ sudo -u careerhub-monitor /opt/careerhub-monitor/venv/bin/python /opt/careerhub-
 
 Đồng hồ Ubuntu cần đồng bộ thời gian; gateway từ chối mẫu lệch quá 120 giây. Mẫu gửi mỗi 15 giây, giới hạn 32 KiB; khóa không được đi theo redirect. HTTPS được xác minh chứng chỉ; HTTP chỉ chấp nhận IP riêng/VPN dạng số. Không dùng IP public với HTTP.
 
+### Nếu agent báo `203/EXEC`
+
+Đây là lỗi systemd chưa thực thi được Python của agent, chưa đến bước gửi số liệu qua mạng. Có thể do Python/venv bị thiếu, đường dẫn không có quyền truy cập hoặc filesystem không cho phép thực thi. Hai máy cùng mã nguồn vẫn có thể khác quyền hoặc môi trường Python.
+
+Xem nguyên nhân trên đúng VM bị lỗi:
+
+```bash
+sudo journalctl -u careerhub-vm-agent -n 20 --no-pager
+sudo namei -l /opt/careerhub-monitor/venv/bin/python
+sudo -u careerhub-monitor /opt/careerhub-monitor/venv/bin/python --version
+```
+
+Installer mới đặt umask rõ ràng, sửa quyền đọc/chạy của **riêng venv** cho nhóm agent và kiểm tra import bằng tài khoản service trước khi bật service. Chạy lại bằng khóa đang có; không cần đăng ký lại hoặc thay khóa:
+
+```bash
+cd ~/BTK-Linux
+git pull --ff-only origin main
+sudo bash deploy/install-ubuntu-agent.sh /etc/careerhub-monitor/node.json
+sudo systemctl status careerhub-vm-agent --no-pager
+```
+
+Nếu log là `Permission denied` và đường dẫn venv tồn tại, có thể sửa riêng quyền code trước khi restart:
+
+```bash
+sudo chgrp -Rh careerhub-monitor /opt/careerhub-monitor/venv
+sudo chmod -R g+rX /opt/careerhub-monitor/venv
+sudo -u careerhub-monitor /opt/careerhub-monitor/venv/bin/python --version
+sudo systemctl reset-failed careerhub-vm-agent
+sudo systemctl restart careerhub-vm-agent
+```
+
+Nếu vẫn lỗi, gửi log và kết quả `namei`; giữ nguyên bảo vệ service, không dùng `chmod 777`, không đổi agent sang chạy root. Không gửi nội dung khóa JSON.
+
 ## 4. Máy điều phối Telegram
 
 Ở môi trường thử nghiệm, bộ giám sát đang chạy trên Windows và kênh riêng đã kết nối. Trước khi chuyển bot sang Ubuntu, dừng `deploy/Stop-Monitor.ps1` trên Windows để tránh hai bộ polling cùng token.

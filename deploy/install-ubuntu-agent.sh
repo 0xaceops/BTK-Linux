@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 if [[ ${EUID} -ne 0 ]]; then echo 'Run using sudo and pass the node config path.' >&2; exit 1; fi
+# Private JSON preparation can leave the caller's umask at 077. Code/venv must
+# remain executable by the service account; credentials below have explicit modes.
+umask 022
 config_source="$(realpath "${1:?Usage: sudo bash deploy/install-ubuntu-agent.sh /path/to/node.json}")"
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 [[ -f /etc/os-release ]] && . /etc/os-release
@@ -13,8 +16,13 @@ install -d -m 0755 /opt/careerhub-monitor
 install -d -m 0750 -o root -g careerhub-monitor /etc/careerhub-monitor
 install -m 0644 "$script_dir/ubuntu_agent.py" /opt/careerhub-monitor/ubuntu_agent.py
 install -m 0644 -o root -g root "$script_dir/docker_metrics.py" /opt/careerhub-monitor/docker_metrics.py
-python3 -m venv /opt/careerhub-monitor/venv
-/opt/careerhub-monitor/venv/bin/pip install -r "$script_dir/requirements-monitor.txt"
+/usr/bin/python3 -m venv /opt/careerhub-monitor/venv
+/opt/careerhub-monitor/venv/bin/python -m pip install -r "$script_dir/requirements-monitor.txt"
+# Repair a pre-existing root-only venv too. Never follow links into system Python
+# and never loosen the node credential directory or grant group write to code.
+chgrp -Rh careerhub-monitor /opt/careerhub-monitor/venv
+chmod -R g+rX /opt/careerhub-monitor/venv
+runuser -u careerhub-monitor -- /opt/careerhub-monitor/venv/bin/python -c 'import psutil, requests'
 if [[ "$config_source" != /etc/careerhub-monitor/node.json ]]; then
     install -m 0640 -o root -g careerhub-monitor "$config_source" /etc/careerhub-monitor/node.json
 else
@@ -28,5 +36,6 @@ systemctl daemon-reload
 systemctl enable --now careerhub-docker-metrics.timer
 systemctl start careerhub-docker-metrics.service
 systemctl enable careerhub-vm-agent.service
+systemctl reset-failed careerhub-vm-agent.service
 systemctl restart careerhub-vm-agent.service
 systemctl --no-pager status careerhub-vm-agent.service
