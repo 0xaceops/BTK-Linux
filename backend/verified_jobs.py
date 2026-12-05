@@ -35,6 +35,15 @@ def verify_url(url, title=''):
     response = checked_get(url)
     soup = BeautifulSoup(response.text, 'html.parser')
     reject_access_wall(soup)
+    from urllib.parse import urlparse
+    destination = urlparse(getattr(response, 'url', '') or url)
+    # FPT renders the JD in JavaScript. Its anonymous detail API must prove the
+    # exact slug, title, full description and original dates; shell HTTP 200 alone
+    # is never sufficient. Return the browser URL, not an API URL, for applicants.
+    if destination.hostname == 'career.fpt-software.com' and re.fullmatch(r'/jobs/[a-z0-9]+(?:-[a-z0-9]+)*/?', destination.path):
+        from .fpt_source import read_detail
+        read_detail(destination.path.strip('/').split('/')[-1], title)
+        return response
     page_text = normalize_text(soup.get_text(' ', strip=True)).casefold()
     from .source_http import SourceAccessRequired
     from urllib.parse import urlparse
@@ -124,7 +133,7 @@ def sections(html, initial=None):
     labels = {
         'responsibilities': ('responsibilities', 'key responsibilities', 'main responsibilities', 'about the role', 'the role', 'what you will be doing', "what you'll be doing", "what you'll actually do", "what you'll do", 'what you will do', 'your role', 'job description', 'mô tả công việc', 'mô tả', 'nhiệm vụ', 'trách nhiệm chính'),
         'requirements': ('requirements', 'requirements and qualifications', 'skills and qualifications', 'required skills', 'qualifications', 'you have', 'work hours & meetings', 'what we look for', 'what you bring', "what you'll bring", 'what you need', 'what you need to be successful', 'nice to have', 'as part of our tech stack, we use', 'yêu cầu công việc', 'yêu cầu ứng viên', 'yêu cầu', 'kỹ năng', 'about you', 'your experience', 'your skills and experience'),
-        'benefits': ('benefits', 'what we offer', "what you'll get", "why you'll love working here", 'phúc lợi', 'đãi ngộ', 'quyền lợi ứng viên', 'quyền lợi', 'perks', 'compensation'),
+        'benefits': ('benefits', 'what we offer', 'what company offers', "what you'll get", "why you'll love working here", 'phúc lợi', 'đãi ngộ', 'quyền lợi ứng viên', 'quyền lợi', 'perks', 'compensation'),
     }
     current = initial
 
@@ -149,6 +158,8 @@ def sections(html, initial=None):
         key = heading_key(value)
         if key:
             current = key
+        elif normalized(value).casefold().strip(' :') in ('contact', 'contact information', 'thông tin liên hệ'):
+            current = None
         elif current and value not in result[current]:
             result[current].append(value)
 

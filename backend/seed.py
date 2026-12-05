@@ -27,12 +27,14 @@ def seed():
                 pass
             db.add(Job(**fields))
         from .vietnam_sources import CATALOG
+        from .source_health import repair_known_urls, source_key
+        repair_known_urls(db, db.scalars(select(Source).order_by(Source.id)).all())
         public_vn = [dict(name=p['name'], url=p['url'], type='job_board', status='active') for p in CATALOG.values()]
+        public_vn.append(dict(name='CareerViet Việt Nam', url='https://careerviet.vn/', type='job_board', status='active'))
         for item in data["SOURCES"] + public_vn:
-            from .source_health import source_key
             known = {source_key(s.url) for s in db.scalars(select(Source)).all()}
             if source_key(item['url']) not in known:
-                db.add(Source(name=item["name"], type=item["type"], url=item["url"], status=item["status"], total_crawled=0))
+                db.add(Source(name=item["name"], type=item["type"], url=source_key(item["url"]), status=item["status"], total_crawled=0))
 
 
 if __name__ == "__main__":

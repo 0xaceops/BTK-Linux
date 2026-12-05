@@ -163,6 +163,9 @@ def crawl_source(db, source, quota=60, force=False):
 
 def _crawl_source(db, source, quota=60):
     hostname = (urlparse(source.url).hostname or "").removeprefix("www.")
+    if hostname in ('fptsoftware.com', 'career.fpt-software.com'):
+        from .fpt_source import collect_fpt
+        return collect_fpt(db, source, quota)
     from .vietnam_sources import CATALOG, collect_vietnam_board
     if hostname in CATALOG:
         return collect_vietnam_board(db, source, quota)

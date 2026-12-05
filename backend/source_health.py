@@ -30,6 +30,33 @@ def unique_sources(sources):
     return [next((s for s in group if s.url == key), group[0]) if key in CANONICAL.values() else group[0] for key,group in groups.items()]
 
 
+def repair_known_urls(db, sources):
+    """Repair obsolete entry points and clear their old backoff, preserving pauses."""
+    from .services import add_log
+    changes = []
+    for target in dict.fromkeys(CANONICAL.values()):
+        group = [source for source in sources if source_key(source.url) == target]
+        if not group:
+            continue
+        keeper = next((source for source in group if source.url == target), group[0])
+        if keeper.url != target:
+            changes.append({'id': keeper.id, 'old_url': keeper.url, 'url': target})
+            keeper.url = target
+            keeper.next_retry_at = None
+            keeper.failure_count = 0
+            keeper.last_result = 'unchecked'
+            keeper.last_error = ''
+            keeper.last_synced = 0
+            add_log(db, keeper.name, 'INFO', f'Cập nhật URL nguồn: {target}; kiểm tra lại ở chu kỳ tiếp theo.')
+        for duplicate in group:
+            if duplicate is keeper or duplicate.status != 'active':
+                continue
+            duplicate.status = 'paused'
+            changes.append({'id': duplicate.id, 'status': 'paused', 'reason': f'Trùng nguồn #{keeper.id}'})
+            add_log(db, duplicate.name, 'INFO', f'Tạm dừng nguồn trùng; dùng nguồn #{keeper.id}')
+    return changes
+
+
 def source_outcome(messages, count):
     text = '\n'.join(messages)
     lower = text.casefold()

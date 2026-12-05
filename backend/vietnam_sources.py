@@ -223,6 +223,10 @@ def listing_links(soup, base, profile):
         elif re.fullmatch(profile['region'],path):
             label = normalize_text(anchor.get_text(' ',strip=True))
             if len(label) <= 70 and url not in {item[1] for item in regions}: regions.append((label,url))
+    if (urlparse(base).hostname or '').removeprefix('www.') in ('hoteljob.vn', 'vieclamnhamay.vn'):
+        # These boards put paid/reposted old ads before new openings. Numeric IDs
+        # only prioritize discovery; parse_detail still requires original dates.
+        jobs.sort(key=lambda url: int(re.search(r'/viec-lam/(\d+)-', url).group(1)), reverse=True)
     return jobs, regions
 
 
@@ -251,6 +255,8 @@ def collect_vietnam_board(db,source,quota=60):
     add_log(db,source.name,'INFO',f'Nguồn Việt Nam: đọc {len(batches)} trang, {len(candidates)} link JD; địa phương bổ sung: '+', '.join(label for label,_ in selected))
     count = 0
     employers = Counter()
+    from .crawl_reporting import DateExclusions
+    exclusions = DateExclusions()
     seen = set()
     employer_limit = max(1,int(os.getenv('CRAWL_MAX_PER_EMPLOYER','6')))
     for url in candidates[:max(60,quota*4)]:
@@ -268,8 +274,10 @@ def collect_vietnam_board(db,source,quota=60):
             add_log(db,source.name,'WARN',f'Dừng đọc nguồn cần quyền/xác minh: {str(exc)[:250]}')
             break
         except (ValueError,requests.RequestException) as exc:
-            add_log(db,source.name,'WARN',f'Bỏ qua JD {url}: {str(exc)[:250]}')
+            if not exclusions.record(exc, url):
+                add_log(db,source.name,'WARN',f'Bỏ qua JD {url}: {str(exc)[:250]}')
         if count >= quota: break
     source.total_crawled += count
+    exclusions.log(db, source, count)
     add_log(db,source.name,'INFO',f'Đồng bộ {count} tin Việt Nam từ {len(employers)} doanh nghiệp; hạn mức cùng doanh nghiệp {employer_limit}/chu kỳ.')
     return count

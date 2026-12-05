@@ -19,6 +19,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--crawl', action='store_true')
     parser.add_argument('--repair-known-urls', action='store_true')
+    parser.add_argument('--source-domain', action='append', default=[], metavar='DOMAIN',
+                        help='Only audit/crawl this source hostname; repeat to select multiple domains')
     args = parser.parse_args()
     folder = Path('reports'); folder.mkdir(exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
@@ -27,23 +29,12 @@ def main():
         sources = db.scalars(select(Source).order_by(Source.id)).all()
         (folder / f'sources-before-{stamp}.json').write_text(json.dumps([{'id':s.id,'name':s.name,'url':s.url,'status':s.status} for s in sources],ensure_ascii=False,indent=2), encoding='utf-8')
         if args.repair_known_urls:
-            from .source_health import CANONICAL, source_key
-            canonical = CANONICAL
-            for host, target in canonical.items():
-                group = [s for s in sources if source_key(s.url) == target]
-                if not group: continue
-                keeper = next((s for s in group if s.url == target), group[0])
-                if keeper.url != target:
-                    report['changes'].append({'id':keeper.id, 'old_url':keeper.url, 'url':target})
-                    keeper.url = target
-                    add_log(db, keeper.name, 'INFO', f'Cập nhật URL nguồn: {target}')
-                for duplicate in group:
-                    if duplicate is keeper or duplicate.status != 'active': continue
-                    duplicate.status = 'paused'
-                    report['changes'].append({'id':duplicate.id,'status':'paused','reason':f'Trùng nguồn #{keeper.id}'})
-                    add_log(db, duplicate.name, 'INFO', f'Tạm dừng nguồn trùng; dùng nguồn #{keeper.id}')
+            from .source_health import repair_known_urls
+            report['changes'].extend(repair_known_urls(db, sources))
             db.commit()
         for source in sources:
+            if args.source_domain and (urlparse(source.url).hostname or '').removeprefix('www.') not in args.source_domain:
+                continue
             result = {'id':source.id,'name':source.name,'url':source.url,'status':source.status}
             if source.status != 'active':
                 report['sources'].append(result)

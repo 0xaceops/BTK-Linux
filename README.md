@@ -8,6 +8,8 @@ Hệ thống thu thập tin tuyển dụng, phân tích mẫu thị trường v�
 
 **Gửi agent riêng, không chia sẻ mật khẩu Ubuntu:** [hướng dẫn bàn giao và chuyển máy AI](deploy/AGENT-HANDOFF.md).
 
+**Nguồn crawl không có dữ liệu:** [cập nhật máy 2, kiểm tra FPT/Hoteljob và đọc kết quả lọc tin](deploy/CRAWLER-SOURCES.md).
+
 ## Một hệ thống chung trên 4–5 Ubuntu Server
 
 Mọi máy clone cùng repo nhưng dùng cấu hình riêng theo vai trò. Web và Crawler kết nối một PostgreSQL/Redis chung; AI chạy trên VM riêng. Với 4 VM, Monitoring chạy cùng Web; với 5 VM, Monitoring có máy riêng.
@@ -54,7 +56,7 @@ The API initializes tables. Demo seeding is disabled by default; explicitly set 
 - `POST /api/match-cv` accepts JSON `{"cv_text":"..."}` or multipart `file` PDF/DOCX (5 MB, PDF at most 20 pages). It extracts recognized skills, ranks visible jobs by local cosine similarity, and returns `score`, `skills_detected`, `missing_skills`, `advice`, `matched_jobs`, `engine`. CV contents are processed in memory and sent only to the private AI node. Telegram downloads a submitted file to memory and forwards it to the API.
 - Admin endpoints require `X-Admin-Key`: `GET/POST /api/sources`, `POST /api/sources/toggle`, `GET /api/logs`, `POST /api/crawl/trigger`, `POST /api/jobs/moderate`, `GET /api/export-logs`. The scheduler triggers a cycle every six hours. Sources are validated as public HTTPS URLs. The crawler fetches public sources without requesting `robots.txt` and imports public Schema.org `JobPosting` JSON-LD. LinkedIn/Facebook pages that require login or block crawling are skipped and logged; adding them does not guarantee ingestion. Jobs above risk score 70 are held for moderation. Each logical source gets an independent configurable budget; duplicate source connections are coalesced. Source-type shares are observed, not forced equal.
 
-The current collector handles structured public pages, not arbitrary site layouts. The original request also mentions Scrapy/Playwright, full Vietnamese province normalization, verified live cross-site aggregation, and a sub-50 ms search target. Those require source-specific adapters, rights/access review, representative production data, and measurement on the intended five hosts. The code does not present those capabilities as complete.
+The collector uses structured public pages and source-specific anonymous APIs, including FPT Software's current public job API. Arbitrary site layouts still need adapters. The original request also mentions Scrapy/Playwright, full Vietnamese province normalization, verified live cross-site aggregation, and a sub-50 ms search target. Those require source-specific adapters, rights/access review, representative production data, and measurement on the intended five hosts. The code does not present those capabilities as complete.
 
 
 ## Đồng bộ dữ liệu thật và kiểm tra liên kết
