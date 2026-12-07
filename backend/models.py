@@ -89,3 +89,32 @@ class AuditLog(Base):
     source: Mapped[str] = mapped_column(String(100))
     level: Mapped[str] = mapped_column(String(10))
     msg: Mapped[str] = mapped_column(Text)
+
+
+class NewsSource(Base):
+    __tablename__ = 'market_news_sources'
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    key: Mapped[str] = mapped_column(String(60), unique=True)
+    publisher: Mapped[str] = mapped_column(String(100))
+    name: Mapped[str] = mapped_column(String(160))
+    feed_url: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default='active')
+    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str] = mapped_column(Text, default='')
+    last_added: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class NewsArticle(Base):
+    __tablename__ = 'market_news_articles'
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey('market_news_sources.id'))
+    publisher: Mapped[str] = mapped_column(String(100))
+    title: Mapped[str] = mapped_column(String(320))
+    excerpt: Mapped[str] = mapped_column(String(360), default='')
+    url: Mapped[str] = mapped_column(Text)
+    url_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    topic: Mapped[str] = mapped_column(String(30))
+    published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    collected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    __table_args__ = (Index('ix_market_news_date_topic', 'published_at', 'topic'),)

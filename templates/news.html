@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tin thị trường việc làm · A6 CareerHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/news.css"><script src="/static/news.js" defer></script>
+</head>
+<body class="news-body">
+  <header class="news-header"><div class="news-shell news-header-inner">
+    <a class="news-brand" href="/"><span class="news-brand-icon">A6</span><span>A6 CareerHub<small>Việc làm & thị trường lao động</small></span></a>
+    <div class="news-header-links"><a href="/">Tìm việc</a>{% include '_news_bell.html' %}</div>
+  </div></header>
+  <main class="news-shell news-main" data-news-page>
+    <div class="news-intro"><div><span class="news-eyebrow">BẢN TIN NGHỀ NGHIỆP</span><h1>Thị trường việc làm,<br>cập nhật mỗi ngày.</h1><p>Nhu cầu tuyển dụng, kỹ năng và chính sách lao động.<br>Tin ngắn từ các báo, dẫn đến bài viết gốc.</p></div><div class="news-intro-note"><span class="news-live-dot"></span>Cập nhật định kỳ mỗi giờ<small>Hiển thị theo ngày đăng của báo</small></div></div>
+    <form class="news-toolbar" data-news-search role="search">
+      <label class="news-search-label"><span>Tìm bản tin</span><input name="q" type="search" maxlength="150" placeholder="Tìm việc làm, nhân lực, kỹ năng…" aria-label="Từ khóa bản tin"></label>
+      <label><span>Nguồn tin</span><select name="publisher" data-news-publishers><option value="all">Tất cả nguồn</option></select></label>
+      <button type="submit" class="news-primary-button">Tìm kiếm</button>
+    </form>
+    <div class="news-topics" data-news-topics role="group" aria-label="Chủ đề tin tức"><button type="button" data-topic="all" class="is-active" aria-pressed="true">Tất cả tin</button></div>
+    <div class="news-results-heading"><h2>Bản tin mới nhất</h2><span data-news-count role="status">Đang tải…</span></div>
+    <p class="news-page-message" data-news-message role="status" hidden></p>
+    <div class="news-grid" data-news-grid aria-busy="true"></div>
+    <div class="news-pagination"><button type="button" data-news-previous disabled>← Trang trước</button><span data-news-page-number></span><button type="button" data-news-next disabled>Trang sau →</button></div>
+    <p class="news-source-note">Tiêu đề và trích đoạn từ RSS của nhà xuất bản. Chọn “Đọc bài gốc” để xem đầy đủ.</p>
+  </main>
+  <footer class="news-site-footer news-shell">A6 CareerHub <span>Thông tin cho hành trình nghề nghiệp của bạn.</span></footer>
+</body></html>

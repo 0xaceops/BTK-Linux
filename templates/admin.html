@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Trung Tâm Quản Trị Hệ Thống - A6 CareerHub</title>
+  <script src="/static/news-admin.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -65,6 +66,15 @@
 
       <div id="crawl-progress" class="text-sm text-slate-600 mt-4" aria-live="polite">Đang đọc tiến độ crawl...</div>
     </div>
+
+    <section class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs" data-news-admin>
+      <div class="flex flex-wrap justify-between items-center gap-3">
+        <div><h2 class="text-base font-bold">Tin tức thị trường việc làm</h2><p class="text-xs text-slate-500 mt-1">RSS chính thức · tự cập nhật mỗi giờ</p></div>
+        <div class="flex items-center gap-3"><a href="/news" class="text-sm text-blue-600">Xem bản tin ↗</a><button type="button" data-news-crawl class="text-xs bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold">Thu thập tin tức</button></div>
+      </div>
+      <p data-news-admin-message class="text-sm text-slate-600 mt-3" role="status">Đang kiểm tra nguồn tin…</p>
+      <div data-news-admin-sources class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4"></div>
+    </section>
 
     <section id="vm-monitor" class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
       <h2 class="text-base font-bold text-slate-900">Máy Ubuntu của các thành viên</h2>

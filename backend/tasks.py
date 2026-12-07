@@ -8,8 +8,17 @@ celery_app.conf.beat_schedule = {
     "crawl-periodic-loop": {"task": "backend.tasks.run_crawl", "schedule": 21600.0},
     "validate-links-daily": {"task": "backend.tasks.validate_links", "schedule": 86400.0},
     "expire-old-jobs-hourly": {"task": "backend.tasks.expire_old_jobs", "schedule": 3600.0},
+    "employment-news-hourly": {"task": "backend.tasks.run_news_crawl", "schedule": 3600.0},
 }
 celery_app.conf.timezone = "UTC"
+
+
+@celery_app.task(name='backend.tasks.run_news_crawl')
+def run_news_crawl():
+    from .news import crawl_news
+    init_db()
+    with Session() as db:
+        return crawl_news(db)
 
 
 @celery_app.task(name='backend.tasks.check_source')

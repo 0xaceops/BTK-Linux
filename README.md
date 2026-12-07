@@ -10,6 +10,8 @@ Hệ thống thu thập tin tuyển dụng, phân tích mẫu thị trường v�
 
 **Nguồn crawl không có dữ liệu:** [cập nhật máy 2, kiểm tra FPT/Hoteljob và đọc kết quả lọc tin](deploy/CRAWLER-SOURCES.md).
 
+**Tin tức và thông báo mới:** trang `/news`, chuông tin mới trên web, RSS chính thức và cập nhật mỗi giờ. [Hướng dẫn triển khai trên máy Web/Crawler](deploy/NEWS.md).
+
 ## Một hệ thống chung trên 4–5 Ubuntu Server
 
 Mọi máy clone cùng repo nhưng dùng cấu hình riêng theo vai trò. Web và Crawler kết nối một PostgreSQL/Redis chung; AI chạy trên VM riêng. Với 4 VM, Monitoring chạy cùng Web; với 5 VM, Monitoring có máy riêng.

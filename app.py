@@ -137,6 +137,71 @@ def index():
     return render_template("index.html")
 
 
+@app.get('/news')
+def news_page():
+    return render_template('news.html')
+
+
+@app.get('/api/news')
+def get_news():
+    from backend.news import list_news
+    try:
+        with Session() as db:
+            return jsonify(list_news(db, request.args))
+    except ValueError as exc:
+        return error(str(exc))
+
+
+@app.get('/api/news/notifications')
+def get_news_notifications():
+    from backend.news import notifications
+    try:
+        with Session() as db:
+            response = jsonify(notifications(db, request.args.get('after_id')))
+        response.headers['Cache-Control'] = 'no-store'
+        return response
+    except ValueError as exc:
+        return error(str(exc))
+
+
+@app.get('/api/admin/news/sources')
+def get_news_sources():
+    denied = require_admin()
+    if denied:
+        return denied
+    from backend.news import news_sources
+    with Session() as db:
+        return jsonify(success=True, sources=news_sources(db))
+
+
+@app.post('/api/admin/news/crawl')
+def trigger_news_crawl():
+    denied = require_admin()
+    if denied:
+        return denied
+    from backend.tasks import run_news_crawl
+    try:
+        task = run_news_crawl.delay()
+    except Exception:
+        return error('Hàng đợi tin tức chưa sẵn sàng', 503)
+    return jsonify(success=True, task_id=task.id), 202
+
+
+@app.post('/api/admin/news/sources/<int:source_id>/toggle')
+def toggle_news_source(source_id):
+    denied = require_admin()
+    if denied:
+        return denied
+    from backend.models import NewsSource
+    with Session.begin() as db:
+        source = db.get(NewsSource, source_id)
+        if not source:
+            return error('Không tìm thấy nguồn tin tức', 404)
+        source.status = 'paused' if source.status == 'active' else 'active'
+        add_log(db, 'Tin tức', 'INFO', f'{source.publisher} · {source.name}: {source.status}')
+        return jsonify(success=True, status=source.status)
+
+
 @app.get("/health")
 def health():
     return jsonify({"status": "ok"})

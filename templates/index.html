@@ -11,6 +11,8 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="stylesheet" href="/static/cv-results.css">
   <script src="/static/cv-results.js" defer></script>
+  <link rel="stylesheet" href="/static/news.css">
+  <script src="/static/news.js" defer></script>
   <style>
     body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     .nav-btn.active { color: #2563eb; font-weight: 600; border-bottom: 2px solid #2563eb; }
@@ -56,7 +58,8 @@
 
         <!-- Right: Real-time update pill -->
         <div class="flex items-center space-x-2">
-          <span class="inline-flex items-center gap-1.5 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full font-medium">
+          {% include '_news_bell.html' %}
+          <span class="hidden xl:inline-flex items-center gap-1.5 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full font-medium">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
             Dữ liệu trực tiếp
           </span>

@@ -12,6 +12,8 @@ def seed():
     init_db()
     data = json.loads((Path(__file__).resolve().parent.parent / "seed_data.json").read_text(encoding="utf-8"))
     with Session.begin() as db:
+        from .news import seed_news_sources
+        seed_news_sources(db)
         for item in data["JOBS"]:
             if os.getenv('SEED_DEMO', '0') != '1':
                 continue
