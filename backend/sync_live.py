@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
-from sqlalchemy import select, update, delete
+from sqlalchemy import select, update
 from .db import Session, init_db
 from .models import Job, Source
 from .services import add_log, snapshot, job_dict
@@ -54,9 +54,8 @@ def main():
             if not sum(counts.values()):
                 db.rollback()
                 raise SystemExit('No verified jobs received; database left unchanged')
-            if args.replace_unverified:
-                # Original rows remain recoverable in the timestamped backup.
-                db.execute(delete(Job).where(Job.is_active.is_(False)))
+            # --replace-unverified is kept for older callers, but replacement
+            # now means hiding old openings, never deleting the audit history.
             snapshot(db)
             db.commit()
         rows=[job_dict(j) for j in db.scalars(select(Job)).all()]
@@ -67,10 +66,7 @@ def main():
             rejected_ids={r['id'] for r in rejected}
             (folder/f'rejected-{stamp}.json').write_text(json.dumps([r for r in rows if r['id'] in rejected_ids],ensure_ascii=False,indent=2),encoding='utf-8')
         for row in rejected:
-            if args.replace_unverified:
-                db.delete(db.get(Job,row['id']))
-            else:
-                db.get(Job,row['id']).is_active=False
+            db.get(Job,row['id']).is_active=False
             add_log(db,'Link validator','WARN',f"Hidden #{row['id']}: {row['reason']}")
         db.commit()
         report={'checked_at':datetime.now(timezone.utc).isoformat(),'sources':counts,'total':len(checks),'passed':len(checks)-len(rejected),'rejected':len(rejected),'checks':checks}

@@ -16,6 +16,7 @@ install -d -m 0755 /opt/careerhub-monitor
 install -d -m 0750 -o root -g careerhub-monitor /etc/careerhub-monitor
 install -m 0644 "$script_dir/ubuntu_agent.py" /opt/careerhub-monitor/ubuntu_agent.py
 install -m 0644 -o root -g root "$script_dir/docker_metrics.py" /opt/careerhub-monitor/docker_metrics.py
+install -m 0644 -o root -g root "$script_dir/machine_logs.py" /opt/careerhub-monitor/machine_logs.py
 /usr/bin/python3 -m venv /opt/careerhub-monitor/venv
 /opt/careerhub-monitor/venv/bin/python -m pip install -r "$script_dir/requirements-monitor.txt"
 # Repair a pre-existing root-only venv too. Never follow links into system Python
@@ -32,9 +33,13 @@ fi
 install -m 0644 "$script_dir/careerhub-vm-agent.service" /etc/systemd/system/careerhub-vm-agent.service
 install -m 0644 "$script_dir/careerhub-docker-metrics.service" /etc/systemd/system/careerhub-docker-metrics.service
 install -m 0644 "$script_dir/careerhub-docker-metrics.timer" /etc/systemd/system/careerhub-docker-metrics.timer
+install -m 0644 "$script_dir/careerhub-machine-logs.service" /etc/systemd/system/careerhub-machine-logs.service
+install -m 0644 "$script_dir/careerhub-machine-logs.timer" /etc/systemd/system/careerhub-machine-logs.timer
 systemctl daemon-reload
 systemctl enable --now careerhub-docker-metrics.timer
 systemctl start careerhub-docker-metrics.service
+systemctl enable --now careerhub-machine-logs.timer
+systemctl start careerhub-machine-logs.service
 systemctl enable careerhub-vm-agent.service
 systemctl reset-failed careerhub-vm-agent.service
 systemctl restart careerhub-vm-agent.service

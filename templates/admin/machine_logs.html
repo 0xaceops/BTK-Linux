@@ -1,0 +1,21 @@
+{% extends 'admin/base.html' %}
+{% block scripts %}<script src="{{ url_for('static', filename='machine-logs.js') }}" defer></script>{% endblock %}
+{% block content %}
+<section class="panel">
+  <form id="machine-log-filters" class="panel-body">
+    <div class="form-grid">
+      <label>Máy Ubuntu<select name="node_id" id="machine-log-node"><option value="">Tất cả máy</option></select></label>
+      <label>Thời gian<select name="days"><option value="3">3 ngày</option><option value="7">7 ngày</option><option value="30">30 ngày</option><option value="90">90 ngày</option><option value="all">Toàn bộ đã lưu</option></select></label>
+      <label>Mức độ<select name="level"><option value="">Tất cả</option><option>INFO</option><option>WARN</option><option>ERROR</option></select></label>
+      <label>Dịch vụ / container<select name="source" id="machine-log-source"><option value="">Tất cả</option></select></label>
+    </div>
+    <div class="filter-actions"><button type="submit" class="primary">Lọc log</button><button type="button" id="machine-log-refresh">Làm mới</button><label class="auto-refresh"><input type="checkbox" id="machine-log-auto"> Tự làm mới 15 giây</label></div>
+  </form>
+</section>
+<section class="panel">
+  <div class="panel-heading"><h2>Log vận hành</h2><span id="machine-log-total" class="muted small" role="status">Đang tải…</span></div>
+  <p class="machine-log-note muted small">Dịch vụ Ubuntu và container CareerHub. Thu thập các dòng gần nhất, lưu riêng trong PostgreSQL; không thay thế toàn bộ journal gốc.</p>
+  <div class="table-scroll"><table class="machine-log-table"><thead><tr><th>Thời gian · UTC+7</th><th>Máy</th><th>Mức độ</th><th>Dịch vụ</th><th>Nội dung</th></tr></thead><tbody id="machine-log-rows"></tbody></table></div>
+  <div class="pagination"><button type="button" id="machine-log-prev">← Trước</button><span id="machine-log-page"></span><button type="button" id="machine-log-next">Sau →</button></div>
+</section>
+{% endblock %}

@@ -20,7 +20,7 @@ PATTERNS = {
     'network':('timeout','timed out','connectionerror','connection failed','không kết nối','thời gian chờ','lỗi mạng'),
     'job_age':('30 ngày','ngày đăng gốc','source_date_too_old','missing_source_date','future_source_date'),
     'metadata':('[missing_jobposting]','[title_mismatch]','[invalid_deadline]'),
-    'parser':('unboundlocalerror','attributeerror','keyerror','typeerror','nameerror','indexerror','importerror','lỗi xử lý'),
+    'parser':('unboundlocalerror','attributeerror','keyerror','typeerror','nameerror','indexerror','importerror','jsondecodeerror','parseerror','dtdforbidden','entitiesforbidden','api đổi cấu trúc','lỗi xử lý'),
     'content':('jobposting','jd công khai hợp lệ','job title absent','không phải html','không có nội dung','no recognized detail'),
     'system':('cpu','ram','ổ đĩa','docker','unhealthy','mất tín hiệu'),
 }
@@ -55,6 +55,7 @@ def filtered_logs(args):
 
 
 def log_page(db,args):
+    from .data_audit import log_inventory
     query = filtered_logs(args)
     try:
         page,limit = int(args.get('page',1)),int(args.get('limit',100))
@@ -64,7 +65,7 @@ def log_page(db,args):
     total = db.scalar(select(func.count()).select_from(query.subquery()))
     rows = db.execute(query.add_columns(category_expression().label('category'))
         .order_by(AuditLog.time.desc(),AuditLog.id.desc()).offset((page-1)*limit).limit(limit)).all()
-    return {'total':total,'page':page,'limit':limit,'pages':(total+limit-1)//limit,
+    return {'total':total,'page':page,'limit':limit,'pages':(total+limit-1)//limit,'storage':log_inventory(db),
         'timezone':'UTC+07:00','levels':LEVELS,'categories':CATEGORIES,
         'sources':db.scalars(select(AuditLog.source).distinct().order_by(AuditLog.source)).all(),
         'logs':[{'id':row.id,'time':as_utc(row.time).astimezone(VN_TZ).isoformat(),

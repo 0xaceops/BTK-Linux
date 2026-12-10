@@ -147,13 +147,13 @@ def trends(db, market='vietnam'):
     counts = Counter(industry_id(j) for j in jobs)
     signature = sample_signature(jobs)
     today = datetime.now(VN_TZ).date()
-    histories = db.scalars(select(Trend).order_by(Trend.snapshot_date.desc())).all()
+    histories = db.scalars(select(Trend).order_by(Trend.snapshot_date.desc())).all() if market == 'vietnam' else []
     history_dates = {r.snapshot_date for r in histories}
     comparable_dates = {r.snapshot_date for r in histories if r.sample_signature == signature}
     comparable = len(comparable_dates) >= 30 and market == 'vietnam'
     latest = {}
     for row in histories:
-        if row.sample_signature == signature and row.snapshot_date <= today - timedelta(days=30):
+        if row.sample_signature == signature and row.snapshot_date == today - timedelta(days=30):
             latest.setdefault(row.industry_id, row)
     industries = []
     for key, name in INDUSTRIES.items():
@@ -170,7 +170,8 @@ def trends(db, market='vietnam'):
     sources = Counter(source_types.get(j.source, "job_board" if j.source in ("TopCV", "CareerViet") else "linkedin" if j.source == "LinkedIn" else "facebook_group" if "Facebook" in j.source else "career_site") for j in jobs)
     total = len(jobs)
     known_growth = [item for item in industries if item["growth"] is not None]
-    leader = max(known_growth, key=lambda item: item["growth"]) if known_growth else None
+    rising = [item for item in known_growth if item['growth'] > 0]
+    leader = max(rising, key=lambda item: item["growth"]) if rising else None
     decline = min(known_growth, key=lambda item: item["growth"]) if known_growth else None
     domains = Counter((urlparse(j.source_url).hostname or '').removeprefix('www.') for j in jobs)
     configured = db.scalars(select(Source)).all()
@@ -185,6 +186,8 @@ def trends(db, market='vietnam'):
                 'unknown_industry_jobs':counts['other'],
                 'missing_industries':[name for key,name in INDUSTRIES.items() if key!='other' and not counts[key]],
                 'history_days':len(history_dates), 'comparable_days':len(comparable_dates),
+                'has_30_day_baseline':bool(latest),
+                'history_supported':market=='vietnam',
                 'published_date_known_percent':round(100*sum(bool(j.published_at) for j in jobs)/total,1) if total else 0,
                 'verified_last_24h_percent':round(100*sum(bool(j.last_verified_at) and as_utc(j.last_verified_at) >= datetime.now(timezone.utc)-timedelta(days=1) for j in jobs)/total,1) if total else 0,
                 'dominant_source_percent':round(100*max(domains.values())/total,1) if total else 0,
@@ -198,8 +201,17 @@ def trends(db, market='vietnam'):
                 'sampling_limits':f"Giới hạn {os.getenv('CRAWL_JOBS_PER_SOURCE','60')} tin/nguồn/chu kỳ, {os.getenv('CRAWL_LIST_PAGES','3')} trang danh sách. Mẫu luân phiên giữa trang/danh mục để mở rộng nghề, không phản ánh tỷ trọng toàn nguồn. Nguồn lỗi không được xem là không có nhu cầu tuyển dụng.",
                 'notice':'Đây là mẫu tin tuyển dụng trực tuyến thu thập được, chưa đại diện toàn thị trường lao động. Tăng số tin chưa tự khắc phục lệch nguồn, ngành và địa phương.'}
     security = next(i for i in industries if i['id']=='cybersecurity')['growth']
+    current_leader = max(industries, key=lambda item:item['count']) if total else None
+    security_count = counts['cybersecurity']
     return {"success": True, "period": "30_days", "updated_at": datetime.now(VN_TZ).isoformat(), 'coverage':coverage,
-            "stats": {"total_openings": total, "growth_leader": f"{leader['name']} ({leader['growth']:+.1f}%)" if leader else "Chưa đủ dữ liệu", "security_growth": f"{security:+.1f}%" if security is not None else "Chưa đủ dữ liệu", "remote_ratio": f"{sum(j.job_type == 'remote' for j in jobs) / total * 100:.1f}%" if total else "Chưa đủ dữ liệu", "decline_leader": f"{decline['name']} ({decline['growth']:+.1f}%)" if decline and decline["growth"] < 0 else "Chưa đủ dữ liệu"},
+            "stats": {"total_openings": total, 'comparison_ready':bool(known_growth),
+                      'current_leader':f"{current_leader['name']} ({current_leader['count']} tin)" if current_leader else 'Chưa có tin',
+                      'security_count':security_count, 'security_share':round(100*security_count/total,1) if total else 0,
+                      'employers':coverage['employers'],
+                      "growth_leader": f"{leader['name']} ({leader['growth']:+.1f}%)" if leader else 'Chưa ghi nhận ngành tăng' if known_growth else "Chưa đủ dữ liệu",
+                      "security_growth": f"{security:+.1f}%" if security is not None else "Chưa đủ dữ liệu",
+                      "remote_ratio": f"{sum(j.job_type == 'remote' for j in jobs) / total * 100:.1f}%" if total else "Chưa đủ dữ liệu",
+                      "decline_leader": f"{decline['name']} ({decline['growth']:+.1f}%)" if decline and decline["growth"] < 0 else 'Chưa ghi nhận ngành giảm' if known_growth else "Chưa đủ dữ liệu"},
             "sources_share": [{"source": key, "percent": round(sources[key] / total * 100, 1) if total else 0} for key in ("job_board", "linkedin", "facebook_group", "career_site")],
             "industries": industries}
 

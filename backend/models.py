@@ -105,6 +105,20 @@ class NewsSource(Base):
     last_added: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class MachineLog(Base):
+    __tablename__ = 'machine_logs'
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    node_id: Mapped[str] = mapped_column(String(32))
+    event_id: Mapped[str] = mapped_column(String(64))
+    time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    source: Mapped[str] = mapped_column(String(100))
+    level: Mapped[str] = mapped_column(String(10))
+    message: Mapped[str] = mapped_column(Text)
+    __table_args__ = (Index('ix_machine_logs_unique', 'node_id', 'event_id', unique=True),
+                      Index('ix_machine_logs_node_time', 'node_id', 'time'))
+
+
 class NewsArticle(Base):
     __tablename__ = 'market_news_articles'
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

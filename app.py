@@ -39,7 +39,7 @@ def rate_limit():
         return None
     bucket = int(time.time() // 60)
     key = f"rate:{request.remote_addr}:{bucket}"
-    if request.path.startswith('/api/system/nodes/') and request.path.endswith('/metrics'):
+    if request.path.startswith('/api/system/nodes/') and request.path.endswith(('/metrics', '/events')):
         key = f"rate:agent:{request.remote_addr}:{request.path}:{bucket}"
     try:
         count = cache.incr(key)
@@ -73,6 +73,7 @@ ADMIN_PAGES = {
     'sources': ('/admin/sources', 'Nguồn tuyển dụng', 'Thu thập và kiểm tra kết quả từng nguồn.'),
     'news': ('/admin/news', 'Tin tức', 'Nguồn RSS thị trường việc làm, cập nhật mỗi giờ.'),
     'monitoring': ('/admin/monitoring', 'Giám sát', 'Tài nguyên và container của từng máy Ubuntu.'),
+    'machine_logs': ('/admin/machine-logs', 'Log máy Ubuntu', 'Hoạt động dịch vụ và container · thời gian UTC+7.'),
     'moderation': ('/admin/moderation', 'Kiểm duyệt', 'Kiểm tra các tin có dấu hiệu rủi ro.'),
     'import': ('/admin/import', 'Nhập tin', 'Xác minh và lưu nội dung tuyển dụng được cung cấp.'),
     'logs': ('/admin/logs', 'Nhật ký', 'Lọc sự kiện theo mức độ, nguồn và thời gian UTC+7.'),
@@ -94,6 +95,7 @@ def render_admin_page(section):
 @app.get('/admin/sources')
 @app.get('/admin/news')
 @app.get('/admin/monitoring')
+@app.get('/admin/machine-logs')
 @app.get('/admin/moderation')
 @app.get('/admin/import')
 @app.get('/admin/notifications')
@@ -110,7 +112,7 @@ def admin_logs_page():
 @app.after_request
 def protect_admin_cache(response):
     if (request.path.startswith('/admin') or request.path.startswith('/api/admin/')
-            or request.path in ('/api/logs','/api/export-logs')
+            or request.path in ('/api/logs','/api/export-logs', '/api/system/machine-logs')
             or (request.path == '/api/jobs' and (request.args.get('include_flagged') == '1' or request.args.get('flagged_only') == '1'))):
         response.headers['Cache-Control'] = 'private, no-store'
         response.headers['X-Content-Type-Options'] = 'nosniff'
@@ -285,6 +287,36 @@ def ingest_vm_metrics(node_id):
     except redis.RedisError:
         return error('Dịch vụ lưu số liệu chưa sẵn sàng', 503)
     return jsonify({'success': True}), 202
+
+
+@app.post('/api/system/nodes/<node_id>/events')
+def ingest_vm_events(node_id):
+    from backend.vm_monitoring import NODE_ID, authenticate_node
+    from backend.machine_logs import store_events
+    if not NODE_ID.fullmatch(node_id) or not authenticate_node(node_id, request.headers.get('X-Monitor-Key', '')):
+        return error('Khóa agent hoặc máy chưa được đăng ký', 401)
+    if request.content_length is None or request.content_length > 131072:
+        return error('Gói log vượt giới hạn 128 KiB', 413)
+    try:
+        with Session() as db:
+            added = store_events(db, node_id, request.get_json(silent=True))
+    except ValueError as exc:
+        return error(str(exc), 422)
+    return jsonify({'success': True, 'inserted': added}), 202
+
+
+@app.get('/api/system/machine-logs')
+def read_vm_events():
+    denied = require_admin()
+    if denied:
+        return denied
+    from backend.machine_logs import query_events
+    try:
+        with Session() as db:
+            result = query_events(db, request.args)
+    except ValueError as exc:
+        return error(str(exc), 422)
+    return jsonify(result)
 
 
 @app.get("/api/jobs")

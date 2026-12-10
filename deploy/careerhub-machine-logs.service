@@ -1,0 +1,24 @@
+[Unit]
+Description=CareerHub selected service and container log snapshot
+After=docker.service
+
+[Service]
+Type=oneshot
+User=root
+Group=careerhub-monitor
+ExecStart=/usr/bin/python3 -I /opt/careerhub-monitor/machine_logs.py
+RuntimeDirectory=careerhub-logs
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=yes
+UMask=0027
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/run/careerhub-logs
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX
+TimeoutStartSec=45

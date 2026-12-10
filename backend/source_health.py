@@ -8,6 +8,11 @@ CANONICAL = {
     'careerviet.vn': 'https://careerviet.vn/', 'itviec.com': 'https://itviec.com/it-jobs',
     'remotive.com': 'https://remotive.com/api/remote-jobs', 'remoteok.com': 'https://remoteok.com/api',
     'arbeitnow.com': 'https://www.arbeitnow.com/api/job-board-api',
+    'jobicy.com': 'https://jobicy.com/api/jobs?count=50',
+    'weworkremotely.com': 'https://weworkremotely.com/remote-jobs.rss',
+    'tuyendung.viettel.vn': 'https://tuyendung.viettel.vn/recruitment-information/search',
+    'app.usebraintrust.com': 'https://app.usebraintrust.com/jobs',
+    'careers.shopee.vn': 'https://careers.shopee.vn/jobs',
     'jobsgo.vn': 'https://jobsgo.vn/job/',
     'careerlink.vn': 'https://www.careerlink.vn/vieclam/tim-kiem-viec-lam',
     'hoteljob.vn': 'https://www.hoteljob.vn/',
@@ -63,7 +68,7 @@ def repair_known_urls(db, sources):
 def source_outcome(messages, count):
     text = '\n'.join(messages)
     lower = text.casefold()
-    parser_failed = any(x in lower for x in ('unboundlocalerror', 'attributeerror', 'keyerror', 'typeerror', 'nameerror', 'indexerror', 'importerror'))
+    parser_failed = any(x in lower for x in ('unboundlocalerror', 'attributeerror', 'keyerror', 'typeerror', 'nameerror', 'indexerror', 'importerror', 'jsondecodeerror', 'parseerror', 'dtdforbidden', 'entitiesforbidden', 'api đổi cấu trúc', 'không trả rss hợp lệ'))
     if parser_failed:
         return ('partial_error' if count else 'parser_error'), text[-1000:], 1800
     if count > 0: return 'synced', '', 0
@@ -72,12 +77,12 @@ def source_outcome(messages, count):
     if '429' in lower: return 'rate_limited', text[-1000:], 3600
     if any(x in lower for x in ('ssl', 'tls', 'handshake')): return 'tls_error', text[-1000:], 1800
     if '404' in lower: return 'broken_url', text[-1000:], 6 * 3600
-    if any(x in lower for x in ('timeout', 'thời gian chờ', 'connection', 'không kết nối', 'lỗi xử lý')):
+    if any(x in lower for x in ('timeout', 'thời gian chờ', 'connection', 'không kết nối', 'lỗi xử lý', 'http 500', 'http 502', 'http 503', 'http 504')):
         return 'network_error', text[-1000:], 1800
-    if any(x in lower for x in ('30 ngày trở lên', 'thiếu ngày đăng gốc', 'ngày đăng gốc ở tương lai')):
-        return 'no_recent_jobs', text[-1000:], 6 * 3600
     if '[job_expired]' in lower:
         return 'no_open_jobs', text[-1000:], 6 * 3600
+    if any(x in lower for x in ('30 ngày trở lên', 'thiếu ngày đăng gốc', 'ngày đăng gốc ở tương lai', '[job_too_old]', '[missing_source_date]', '[future_source_date]')):
+        return 'no_recent_jobs', text[-1000:], 6 * 3600
     return 'no_public_jobs', text[-1000:] or 'Chưa tìm thấy JD công khai hợp lệ trong giới hạn trang đã đọc.', 6 * 3600
 
 

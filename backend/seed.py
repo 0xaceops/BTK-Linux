@@ -14,6 +14,10 @@ def seed():
     with Session.begin() as db:
         from .news import seed_news_sources
         seed_news_sources(db)
+        from .international_sources import seed_international_sources
+        seed_international_sources(db)
+        from .company_sources import seed_company_sources
+        seed_company_sources(db)
         for item in data["JOBS"]:
             if os.getenv('SEED_DEMO', '0') != '1':
                 continue

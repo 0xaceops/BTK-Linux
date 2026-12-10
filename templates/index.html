@@ -185,14 +185,14 @@
     <!-- 4 Khối tóm tắt nhanh -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
       <div class="bg-white p-4 rounded-xl border border-slate-200/80">
-        <div class="text-xs text-slate-500 font-medium">Tăng trưởng cao nhất</div>
+        <div id="kpi-growth-label" class="text-xs text-slate-500 font-medium">Ngành nhiều tin nhất</div>
         <div id="kpi-growth" class="text-sm font-bold text-emerald-600 mt-1">Chưa đủ dữ liệu</div>
-        <div class="text-xs text-slate-500 mt-0.5">So sánh 30 ngày</div>
+        <div id="kpi-growth-note" class="text-xs text-slate-500 mt-0.5">Trong mẫu hiện tại</div>
       </div>
       <div class="bg-white p-4 rounded-xl border border-slate-200/80">
         <div class="text-xs text-slate-500 font-medium">An toàn thông tin</div>
         <div id="kpi-security" class="text-sm font-bold text-blue-600 mt-1">Chưa đủ dữ liệu</div>
-        <div class="text-xs text-slate-500 mt-0.5">So sánh 30 ngày</div>
+        <div id="kpi-security-note" class="text-xs text-slate-500 mt-0.5">Tin trong mẫu</div>
       </div>
       <div class="bg-white p-4 rounded-xl border border-slate-200/80">
         <div class="text-xs text-slate-500 font-medium">Tin làm từ xa</div>
@@ -200,12 +200,13 @@
         <div class="text-xs text-slate-500 mt-0.5">Tỷ lệ trong mẫu</div>
       </div>
       <div class="bg-white p-4 rounded-xl border border-slate-200/80">
-        <div class="text-xs text-slate-500 font-medium">Giảm mạnh nhất</div>
+        <div id="kpi-decline-label" class="text-xs text-slate-500 font-medium">Doanh nghiệp</div>
         <div id="kpi-decline" class="text-sm font-bold text-rose-600 mt-1">Chưa đủ dữ liệu</div>
-        <div class="text-xs text-slate-500 mt-0.5">So sánh 30 ngày</div>
+        <div id="kpi-decline-note" class="text-xs text-slate-500 mt-0.5">Trong mẫu hiện tại</div>
       </div>
     </div>
 
+    <p id="market-history-status" class="text-xs text-slate-500 mb-4" aria-live="polite"></p>
     <!-- BẢNG SO SÁNH TRỰC QUAN 2 CỘT (TĂNG TRƯỞNG VS GIẢM SÚT) - DỄ NHÌN NHẤT -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
       
@@ -639,10 +640,18 @@
           'Khử trùng: ' + coverage.deduplication,
           `${coverage.sources_requiring_access} nguồn cần quyền truy cập. Tin quốc tế trong kho: ${coverage.international_jobs}; chưa rõ thị trường: ${coverage.unknown_market_jobs}.`
         ].map(line => `<li>${escapeHTML(line)}</li>`).join('');
-        document.getElementById('kpi-growth').textContent = data.stats.growth_leader;
-        document.getElementById('kpi-security').textContent = data.stats.security_growth;
+        const comparisonReady = data.stats.comparison_ready;
+        document.getElementById('kpi-growth-label').textContent = comparisonReady ? 'Ngành tăng nhiều nhất' : 'Ngành nhiều tin nhất';
+        document.getElementById('kpi-growth').textContent = comparisonReady ? data.stats.growth_leader : data.stats.current_leader;
+        document.getElementById('kpi-growth-note').textContent = comparisonReady ? 'So sánh 30 ngày trong mẫu' : 'Trong mẫu hiện tại';
+        const securityGrowth = data.industries.find(i=>i.id==='cybersecurity')?.growth;
+        document.getElementById('kpi-security').textContent = securityGrowth !== null && securityGrowth !== undefined ? data.stats.security_growth : `${data.stats.security_count} tin`;
+        document.getElementById('kpi-security-note').textContent = securityGrowth !== null && securityGrowth !== undefined ? 'So sánh 30 ngày trong mẫu' : `${data.stats.security_share}% mẫu hiện tại`;
         document.getElementById('kpi-remote').textContent = data.stats.remote_ratio;
-        document.getElementById('kpi-decline').textContent = data.stats.decline_leader;
+        document.getElementById('kpi-decline-label').textContent = comparisonReady ? 'Ngành giảm nhiều nhất' : 'Doanh nghiệp';
+        document.getElementById('kpi-decline').textContent = comparisonReady ? data.stats.decline_leader : `${data.stats.employers}`;
+        document.getElementById('kpi-decline-note').textContent = comparisonReady ? 'So sánh 30 ngày trong mẫu' : 'Trong mẫu hiện tại';
+        document.getElementById('market-history-status').textContent = comparisonReady ? 'Đang so sánh số tin trong cùng phạm vi thu thập.' : !coverage.history_supported ? 'Phạm vi này đang thống kê mẫu hiện tại; chưa lưu lịch sử so sánh riêng.' : `Có ${coverage.history_days} ngày quan sát, ${coverage.comparable_days} ngày cùng phạm vi; chưa đủ mốc so sánh 30 ngày. Các thẻ trên hiển thị mẫu hiện tại.`;
         document.getElementById('source-share-list').innerHTML = data.sources_share.map(s => `<div class="flex justify-between"><span>${escapeHTML(s.source)}</span><span>${s.percent}%</span></div>`).join('');
 
         // 1. Phân loại 2 cột Tăng vs Giảm

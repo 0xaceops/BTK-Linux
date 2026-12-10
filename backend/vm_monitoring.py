@@ -124,9 +124,26 @@ def validate_metrics(data):
                 'logical_cpus': int(number(data['logical_cpus'], 1, 4096)),
                 'uptime_seconds': int(number(data['uptime_seconds'])),
                 'ram': {'total': total, 'available': available, 'used_percent': round(100 * (1 - available / total), 1)},
-                'disks': clean_disks, 'docker': validate_docker(data.get('docker'))}
+                'disks': clean_disks, 'docker': validate_docker(data.get('docker')),
+                'temperature': validate_temperature(data.get('temperature'))}
     except (KeyError, TypeError, OverflowError) as exc:
         raise ValueError('Thiếu hoặc sai định dạng chỉ số máy ảo') from exc
+
+
+def validate_temperature(data):
+    if data is None:
+        return {'status': 'not_configured', 'sensors': []}
+    if not isinstance(data, dict) or data.get('status') not in ('ok', 'unsupported'):
+        raise ValueError('Số liệu nhiệt độ không hợp lệ')
+    rows = data.get('sensors')
+    if not isinstance(rows, list) or len(rows) > 32 or (data['status'] == 'ok') != bool(rows):
+        raise ValueError('Danh sách cảm biến không hợp lệ')
+    clean = []
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get('sensor'), str) or not 1 <= len(row['sensor']) <= 80:
+            raise ValueError('Tên cảm biến không hợp lệ')
+        clean.append({'sensor': row['sensor'], 'celsius': number(row.get('celsius'), -20, 150)})
+    return {'status': data['status'], 'sensors': clean}
 
 
 def store_metrics(cache, node_id, data):

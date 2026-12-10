@@ -2,7 +2,7 @@
   'use strict';
   const byId = id => document.getElementById(id);
   const form = byId('log-filters');
-  let page = 1, pages = 0, filters = new URLSearchParams({preset:'today'});
+  let page = 1, pages = 0, filters = new URLSearchParams({preset:'3days'});
   let controller;
   const clock = new Intl.DateTimeFormat('vi-VN', {timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 
@@ -58,6 +58,10 @@
       pages=data.pages;
       if (page>Math.max(1,pages)) {page=Math.max(1,pages); await loadLogs(); return;}
       renderRows(data);
+      if (data.storage && byId('log-storage-note')) {
+        const s=data.storage;
+        byId('log-storage-note').textContent=s.stored ? `Kho log: ${s.stored.toLocaleString('vi-VN')} bản ghi · ${s.distinct_days} ngày có sự kiện · từ ${clock.format(new Date(s.first))} đến ${clock.format(new Date(s.last))}.` : 'Kho dữ liệu đang kết nối chưa có log.';
+      }
       byId('result-summary').textContent=data.total.toLocaleString('vi-VN')+' bản ghi khớp bộ lọc · cập nhật '+clock.format(new Date());
       byId('page-summary').textContent=data.total ? `Trang ${page} / ${pages}` : 'Không có bản ghi';
       byId('previous-page').disabled=page<=1;
@@ -71,6 +75,7 @@
   }
   form.addEventListener('submit',event=>{event.preventDefault(); captureFilters(); page=1; loadLogs();});
   byId('reset-filters').addEventListener('click',()=>{form.reset();captureFilters();page=1;loadLogs();});
+  byId('preset').addEventListener('change',()=>{byId('date').value='';});
   byId('refresh-logs').addEventListener('click',()=>loadLogs());
   byId('page-size').addEventListener('change',()=>{page=1;loadLogs();});
   byId('previous-page').addEventListener('click',()=>{if(page>1){page--;loadLogs();}});

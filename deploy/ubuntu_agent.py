@@ -2,6 +2,7 @@
 import argparse
 import ipaddress
 import json
+import math
 import os
 import platform
 import subprocess
@@ -12,6 +13,41 @@ from urllib.parse import urlparse
 
 import psutil
 import requests
+
+
+def collect_temperature():
+    try:
+        sensors = psutil.sensors_temperatures()
+    except (AttributeError, OSError):
+        sensors = {}
+    readings = []
+    for chip, entries in sensors.items():
+        # CPU/package sensors only; never substitute an SSD or generic ACPI reading.
+        if chip.lower() not in ('coretemp', 'k10temp', 'zenpower', 'cpu_thermal', 'cpu-thermal'):
+            continue
+        for entry in entries:
+            if entry.current is not None and math.isfinite(entry.current) and -20 <= entry.current <= 150:
+                readings.append({'sensor': (chip + '/' + (entry.label or 'CPU'))[:80],
+                                 'celsius': round(entry.current, 1)})
+    return {'status': 'ok' if readings else 'unsupported', 'sensors': readings[:32]}
+
+
+def read_machine_logs(path='/run/careerhub-logs/events.json'):
+    try:
+        raw = Path(path).read_bytes()
+        if len(raw) > 100000:
+            raise ValueError('Log snapshot too large')
+        data = json.loads(raw)
+        stamp = datetime.fromisoformat(data['sampled_at'])
+        if stamp.tzinfo is None or not -10 <= (datetime.now(timezone.utc) - stamp).total_seconds() <= 120:
+            return {'status': 'stale', 'sampled_at': data['sampled_at'], 'events': []}
+        if not isinstance(data['events'], list) or len(data['events']) > 64:
+            raise ValueError('Invalid log snapshot')
+        return data
+    except FileNotFoundError:
+        return {'status': 'not_configured', 'events': []}
+    except (OSError, ValueError, TypeError, KeyError):
+        return {'status': 'unavailable', 'events': []}
 
 
 def read_docker_snapshot(path='/run/careerhub-docker/stats.json'):
@@ -66,7 +102,7 @@ def collect_guest():
             'cpu_percent': psutil.cpu_percent(interval=1), 'logical_cpus': psutil.cpu_count(),
             'uptime_seconds': int(time.time() - psutil.boot_time()),
             'ram': {'total': memory.total, 'available': memory.available}, 'disks': disks[:32],
-            'docker': read_docker_snapshot()}
+            'docker': read_docker_snapshot(), 'temperature': collect_temperature()}
 
 
 def validate_hub(url):
@@ -91,6 +127,7 @@ def main(config_path, once=False, dry_run=False):
         raise ValueError('Invalid node ID or node key')
     validate_hub(config['hub_url'])
     endpoint = config['hub_url'].rstrip('/') + '/api/system/nodes/' + config['node_id'] + '/metrics'
+    log_endpoint = endpoint.removesuffix('/metrics') + '/events'
     while True:
         start = time.monotonic()
         try:
@@ -106,6 +143,13 @@ def main(config_path, once=False, dry_run=False):
                     raise SystemExit(1)
             elif once:
                 print('Guest metrics delivered.', flush=True)
+            if response.status_code == 202:
+                logs = read_machine_logs()
+                if logs.get('events'):
+                    delivered = requests.post(log_endpoint, headers={'X-Monitor-Key': config['token']},
+                                              json=logs, timeout=(5, 8), allow_redirects=False)
+                    if delivered.status_code != 202:
+                        print('Machine logs rejected, HTTP', delivered.status_code, flush=True)
         except requests.RequestException as exc:
             print(type(exc).__name__, 'telemetry not delivered; credentials hidden', flush=True)
             if once:

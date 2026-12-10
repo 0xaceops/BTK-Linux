@@ -192,6 +192,11 @@ class MonitorBot:
                       f"CPU đang dùng: {data['cpu_percent']}% · {data['logical_cpus']} vCPU",
                       f"RAM còn sẵn dùng: {gib(data['ram']['available'])} / {gib(data['ram']['total'])} ({data['ram']['used_percent']}% đang dùng)"]
             lines += [f"Ổ {d['drive']}: còn {gib(d['free'])} / {gib(d['total'])}" for d in data['disks']]
+            temperatures = data.get('temperature', {}).get('sensors', [])
+            if temperatures:
+                lines.append(f"Nhiệt độ CPU cao nhất: {max(r['celsius'] for r in temperatures):.1f} °C")
+            else:
+                lines.append('Nhiệt độ CPU: không có cảm biến / agent chưa cập nhật.')
             docker = data.get('docker', {})
             if docker.get('available'):
                 lines.append('\nContainer Docker:')
@@ -334,10 +339,12 @@ class MonitorBot:
                                                   'allowed_updates': ['message', 'callback_query', 'my_chat_member']}, timeout=25)
                 if not result.get('ok'):
                     self.state['poll_status'] = 'unavailable'
+                    self.state['poll_error_code'] = result.get('error_code')
                     save_json(self.state_path, self.state)
                     time.sleep(5)
                     continue
                 self.state['poll_status'] = 'ready'
+                self.state.pop('poll_error_code',None)
                 self.state['last_poll_at'] = datetime.now(timezone.utc).isoformat()
                 for update in result.get('result', []):
                     self.handle(update)

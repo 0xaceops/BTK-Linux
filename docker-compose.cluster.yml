@@ -20,7 +20,7 @@ services:
       CRAWL_LIST_PAGES: ${CRAWL_LIST_PAGES:-3}
       CRAWL_MAX_PER_EMPLOYER: ${CRAWL_MAX_PER_EMPLOYER:-6}
     volumes:
-      - ./runtime/monitoring:/run/careerhub-monitor:ro
+      - ${HOST_METRICS_DIR:-./runtime/monitoring}:/run/careerhub-monitor:ro
       - ./runtime/monitor-private:/run/monitor-private:ro
       - ./reports:/app/reports
     ports: ["127.0.0.1:8888:8888", "${WEB_IP:?Set WEB_IP}:8888:8888"]

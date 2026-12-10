@@ -1,0 +1,12 @@
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+USER root
+COPY requirements.txt /app/requirements.txt
+RUN --mount=type=cache,target=/root/.cache/pip \
+    python -m pip install --disable-pip-version-check -r /app/requirements.txt \
+    && python -m pip check
+COPY --chown=appuser:appuser app.py seed_data.json /app/
+COPY --chown=appuser:appuser backend/ /app/backend/
+COPY --chown=appuser:appuser templates/ /app/templates/
+COPY --chown=appuser:appuser static/ /app/static/
+USER appuser

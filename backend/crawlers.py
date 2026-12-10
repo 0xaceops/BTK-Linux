@@ -163,6 +163,15 @@ def crawl_source(db, source, quota=60, force=False):
 
 def _crawl_source(db, source, quota=60):
     hostname = (urlparse(source.url).hostname or "").removeprefix("www.")
+    from .international_sources import CATALOG as INTERNATIONAL, collect_international
+    if hostname in INTERNATIONAL:
+        return collect_international(db, source, quota)
+    if hostname=='app.usebraintrust.com':
+        from .company_sources import collect_braintrust
+        return collect_braintrust(db,source,quota)
+    if hostname=='careers.shopee.vn':
+        from .company_sources import check_shopee
+        return check_shopee(db,source,quota)
     if hostname in ('fptsoftware.com', 'career.fpt-software.com'):
         from .fpt_source import collect_fpt
         return collect_fpt(db, source, quota)
@@ -213,7 +222,8 @@ def _crawl_source(db, source, quota=60):
     count = 0
     checked = 0
     try:
-        response = checked_get(source.url, session=session)
+        entry = 'https://tuyendung.viettel.vn/recruitment-information/search' if hostname == 'tuyendung.viettel.vn' else source.url
+        response = checked_get(entry, session=session)
         if 'text/html' not in response.headers.get('Content-Type', '').lower():
             add_log(db, source.name, 'WARN', 'Nguồn không phải HTML; cần bộ đọc API phù hợp')
             return 0
@@ -239,6 +249,8 @@ def _crawl_source(db, source, quota=60):
                 for anchor in soup.select('a[href]'):
                     link = urljoin(getattr(page, 'url', None) or page_url, anchor['href']).split('#')[0]
                     target = urlparse(link)
+                    if host == 'tuyendung.viettel.vn' and not re.fullmatch(r'/recruitment-information/detail/\d+/?', target.path):
+                        continue
                     if target.hostname == host and link not in seen and link not in pending and re.search(r'(job|viec-lam|tuyen|career|position|vacanc|recruitment|/posts/|/permalink/)', target.path, re.I):
                         pending.append(link)
                 for script in soup.select('script[type="application/ld+json"]'):
