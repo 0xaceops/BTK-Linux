@@ -1,0 +1,5 @@
+{% extends 'admin/base.html' %}
+{% block scripts %}<script src="{{ url_for('static', filename='news-admin.js') }}" defer></script>{% endblock %}
+{% block content %}
+<section class="panel" data-news-admin><div class="panel-heading"><h2>Nguồn tin tức RSS</h2><div class="actions"><a href="/news" target="_blank" rel="noopener">Xem bản tin ↗</a><button type="button" class="primary" data-news-crawl>Thu thập tin tức</button></div></div><div class="panel-body"><p data-news-admin-message class="status-line" role="status">Đang tải nguồn…</p><div data-news-admin-sources class="card-grid"></div></div></section>
+{% endblock %}

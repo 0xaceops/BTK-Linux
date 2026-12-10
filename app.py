@@ -68,23 +68,50 @@ def require_admin():
     return None if is_admin() else error("Cần đăng nhập quản trị hợp lệ", 401)
 
 
-@app.get("/admin")
+ADMIN_PAGES = {
+    'overview': ('/admin', 'Tổng quan', 'Tình trạng dữ liệu và các việc cần theo dõi.'),
+    'sources': ('/admin/sources', 'Nguồn tuyển dụng', 'Thu thập và kiểm tra kết quả từng nguồn.'),
+    'news': ('/admin/news', 'Tin tức', 'Nguồn RSS thị trường việc làm, cập nhật mỗi giờ.'),
+    'monitoring': ('/admin/monitoring', 'Giám sát', 'Tài nguyên và container của từng máy Ubuntu.'),
+    'moderation': ('/admin/moderation', 'Kiểm duyệt', 'Kiểm tra các tin có dấu hiệu rủi ro.'),
+    'import': ('/admin/import', 'Nhập tin', 'Xác minh và lưu nội dung tuyển dụng được cung cấp.'),
+    'logs': ('/admin/logs', 'Nhật ký', 'Lọc sự kiện theo mức độ, nguồn và thời gian UTC+7.'),
+    'notifications': ('/admin/notifications', 'Thông báo', 'Kết nối Telegram và xem chính sách cảnh báo.'),
+}
+
+
+def render_admin_page(section):
+    if not session.get('is_admin'):
+        return redirect('/admin/login')
+    _, title, description = ADMIN_PAGES[section]
+    return render_template('admin.html' if section == 'overview' else
+                           'admin_logs.html' if section == 'logs' else f'admin/{section}.html',
+                           admin_page=section, admin_title=title, admin_description=description,
+                           admin_navigation=ADMIN_PAGES)
+
+
+@app.get('/admin')
+@app.get('/admin/sources')
+@app.get('/admin/news')
+@app.get('/admin/monitoring')
+@app.get('/admin/moderation')
+@app.get('/admin/import')
+@app.get('/admin/notifications')
 def admin_page():
-    if not session.get("is_admin"):
-        return redirect("/admin/login")
-    return render_template("admin.html")
+    section = next(key for key, value in ADMIN_PAGES.items() if value[0] == request.path)
+    return render_admin_page(section)
 
 
 @app.get('/admin/logs')
 def admin_logs_page():
-    if not session.get('is_admin'):
-        return redirect('/admin/login')
-    return render_template('admin_logs.html')
+    return render_admin_page('logs')
 
 
 @app.after_request
 def protect_admin_cache(response):
-    if request.path.startswith('/admin') or request.path.startswith('/api/admin/') or request.path in ('/api/logs','/api/export-logs'):
+    if (request.path.startswith('/admin') or request.path.startswith('/api/admin/')
+            or request.path in ('/api/logs','/api/export-logs')
+            or (request.path == '/api/jobs' and (request.args.get('include_flagged') == '1' or request.args.get('flagged_only') == '1'))):
         response.headers['Cache-Control'] = 'private, no-store'
         response.headers['X-Content-Type-Options'] = 'nosniff'
     return response
@@ -263,8 +290,11 @@ def ingest_vm_metrics(node_id):
 @app.get("/api/jobs")
 def get_jobs():
     try:
+        if request.args.get('flagged_only') == '1' and not is_admin():
+            return error('Cần đăng nhập quản trị hợp lệ', 401)
+        private_requested = request.args.get('include_flagged') == '1' or request.args.get('flagged_only') == '1'
         cache_key = "jobs:recent-v1:" + publication_window()[0].isoformat() + ':' + request.query_string.decode("utf-8", "replace")
-        if cache is not None and not request.args.get("include_flagged"):
+        if cache is not None and not private_requested:
             try:
                 cached = cache.get(cache_key)
                 if cached:
@@ -272,9 +302,9 @@ def get_jobs():
             except redis.RedisError:
                 pass
         with Session() as db:
-            result = query_jobs(db, request.args, admin=is_admin() and request.args.get("include_flagged") == "1")
+            result = query_jobs(db, request.args, admin=is_admin() and private_requested)
         encoded = json.dumps(result, ensure_ascii=False)
-        if cache is not None and not request.args.get("include_flagged"):
+        if cache is not None and not private_requested:
             try:
                 cache.setex(cache_key, 15, encoded)
             except redis.RedisError:

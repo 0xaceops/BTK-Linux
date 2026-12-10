@@ -92,6 +92,8 @@ def query_jobs(db, args, admin=False):
     query = select(Job).where(Job.is_active.is_(True), recent_jobs_clause())
     if not admin:
         query = query.where(Job.is_flagged.is_(False))
+    elif args.get('flagged_only') == '1':
+        query = query.where(Job.is_flagged.is_(True))
     for field in ("province", "industry", "sub_industry", "level"):
         value = args.get(field, "all")
         if value and value != "all":

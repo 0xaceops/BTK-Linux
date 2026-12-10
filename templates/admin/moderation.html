@@ -1,0 +1,4 @@
+{% extends 'admin/base.html' %}
+{% block content %}
+<section class="panel"><div class="panel-heading"><h2>Tin cần kiểm tra</h2><button id="refresh-moderation" type="button">Làm mới</button></div><div class="panel-body"><p class="muted small">Điểm rủi ro là dấu hiệu để kiểm tra, chưa phải kết luận lừa đảo.</p><p id="moderation-message" class="muted small" role="status"></p><div id="flagged-jobs-list" class="stack"><p class="empty">Đang tải tin…</p></div></div><div class="pagination"><span id="moderation-summary" aria-live="polite"></span><div class="actions"><button id="moderation-prev" type="button" disabled>← Trước</button><button id="moderation-next" type="button" disabled>Sau →</button></div></div></section>
+{% endblock %}

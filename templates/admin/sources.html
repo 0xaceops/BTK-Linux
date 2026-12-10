@@ -1,0 +1,13 @@
+{% extends 'admin/base.html' %}
+{% block content %}
+<section class="panel"><div class="panel-heading"><h2>Thu thập việc làm</h2><button class="primary" id="btn-crawl" type="button">Chạy crawl</button></div><div class="panel-body"><p id="crawl-progress" class="status-line" aria-live="polite">Đang tải trạng thái…</p><a class="small" href="/admin/logs">Xem nhật ký →</a><p id="crawl-message" role="status" class="muted small"></p></div></section>
+<section class="panel">
+  <div class="panel-heading"><h2>Danh sách nguồn</h2><button id="refresh-sources" type="button">Làm mới</button></div>
+  <div class="panel-body">
+    <details class="disclosure"><summary>Thêm nguồn</summary><form id="source-form" class="form-grid source-form"><label>Tên nguồn<input id="new-src-name" name="name" required maxlength="255" placeholder="Tên website hoặc nhóm"></label><label>Loại nguồn<select id="new-src-type" name="type"><option value="job_board">Sàn việc làm</option><option value="career_site">Website doanh nghiệp</option><option value="facebook_group">Nhóm Facebook</option><option value="linkedin">LinkedIn</option></select></label><label class="wide">URL nguồn<input id="new-src-url" name="url" type="url" required placeholder="https://…"></label><div><button class="primary" type="submit">Thêm nguồn</button></div><p class="muted small">Khả năng đọc dữ liệu phụ thuộc từng nguồn.</p></form></details>
+    <div class="toolbar"><label>Tìm nguồn<input id="source-search" type="search" placeholder="Tên hoặc URL"></label><label>Trạng thái<select id="source-state"><option value="all">Tất cả</option><option value="active">Đang bật</option><option value="paused">Tạm dừng</option></select></label><span id="source-count" class="muted small" aria-live="polite"></span></div>
+    <p id="source-message" class="muted small" role="status"></p>
+  </div>
+  <div class="table-scroll"><table class="sources-table"><thead><tr><th>Nguồn</th><th>Kết quả gần nhất</th><th>Tin lượt cuối</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="sources-table-body"><tr><td colspan="5" class="empty">Đang tải nguồn…</td></tr></tbody></table></div>
+</section>
+{% endblock %}

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ admin_title }} · A6 CareerHub</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+  <script src="{{ url_for('static', filename='admin.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</head>
+<body data-admin-page="{{ admin_page }}">
+  <a class="skip-link" href="#main">Đến nội dung</a>
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <a class="brand" href="/admin"><span class="brand-icon">A6</span><span>CareerHub<small>Quản trị hệ thống</small></span></a>
+      <nav aria-label="Điều hướng quản trị">
+        {% for key, item in admin_navigation.items() %}
+        <a href="{{ item[0] }}"{% if admin_page == key %} class="selected" aria-current="page"{% endif %}>{{ item[1] }}</a>
+        {% endfor %}
+      </nav>
+      <div class="sidebar-footer"><a href="/" target="_blank" rel="noopener">Xem website ↗</a><form action="/admin/logout" method="post"><button type="submit" class="quiet">Đăng xuất</button></form></div>
+    </aside>
+    <main id="main" class="admin-main">
+      <div class="page-heading"><div><p class="eyebrow">A6 CAREERHUB</p><h1>{{ admin_title }}</h1><p>{{ admin_description }}</p></div><span class="session-label">admin</span></div>
+      <p id="page-error" class="error-message" role="alert" hidden></p>
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

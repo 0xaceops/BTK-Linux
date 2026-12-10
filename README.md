@@ -2,6 +2,8 @@
 
 Hệ thống thu thập tin tuyển dụng, phân tích mẫu thị trường và so khớp CV bằng AI chạy local.
 
+**Quản trị theo từng trang:** `/admin` hiển thị tổng quan; nguồn tuyển dụng, tin tức, giám sát, kiểm duyệt, nhập tin, nhật ký và thông báo có trang riêng. Xem [đường dẫn và cách cập nhật VM1](deploy/ADMIN-PAGES.md).
+
 **Nhóm 4 người bắt đầu tại đây: [Hướng dẫn triển khai và phân công](HUONG-DAN-NHOM-4-NGUOI.md).** Mỗi người có file cấu hình, lệnh chạy và phần phát triển tiếp riêng.
 
 **Giám sát container Docker trên từng VM:** [cài mới, cập nhật agent và kiểm tra](deploy/DOCKER-MONITORING.md). Xem trạng thái, healthcheck, CPU và RAM theo đúng máy Ubuntu trong quản trị và Telegram.

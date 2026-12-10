@@ -1,0 +1,6 @@
+{% extends 'admin/base.html' %}
+{% block scripts %}<script src="{{ url_for('static', filename='vm-docker.js') }}" defer></script>{% endblock %}
+{% block content %}
+<section class="panel" id="vm-monitor"><div class="panel-heading"><h2>Máy Ubuntu</h2><span id="monitor-updated" class="muted small" role="status">Đang tải số liệu…</span></div><div class="panel-body"><div id="vm-cards" class="card-grid"><p class="empty">Đang tải danh sách máy…</p></div></div></section>
+<details class="panel" id="system-monitor"><summary class="panel-heading"><span id="local-machine-title">Máy giám sát trung tâm</span><span class="muted small">Xem riêng</span></summary><div class="panel-body"><p class="muted small">Số liệu máy trung tâm được tách khỏi các VM của nhóm.</p><div id="monitor-cards" class="metric-grid"></div><p id="monitor-alerts" class="muted small"></p><div id="docker-services" class="card-grid"></div></div></details>
+{% endblock %}
