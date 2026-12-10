@@ -2,7 +2,7 @@
 import re
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from .models import MachineLog
 
 LEVELS = ('INFO', 'WARN', 'ERROR')
@@ -43,6 +43,9 @@ def store_events(db, node_id, payload):
         return 0
     if db.bind.dialect.name == 'postgresql':
         from sqlalchemy.dialects.postgresql import insert
+        # Keep ID order consistent with commit order across concurrent VM agents.
+        # A Telegram cursor must not skip a lower ID committed after a higher one.
+        db.execute(text('SELECT pg_advisory_xact_lock(719204361)'))
     else:
         from sqlalchemy.dialects.sqlite import insert
     # psycopg may report rowcount=-1; RETURNING gives the actual inserted count.
@@ -55,6 +58,11 @@ def store_events(db, node_id, payload):
 def query_events(db, params):
     try:
         page = max(1, min(100000, int(params.get('page', 1))))
+        limit = max(1, min(50, int(params.get('limit', 50))))
+        cursor_mode = params.get('cursor') == '1'
+        before_id = int(params.get('before_id', 0))
+        if before_id < 0 or before_id > 2**63 - 1:
+            raise ValueError
         days = params.get('days', '3')
         if days not in ('3', '7', '30', '90', 'all'):
             raise ValueError
@@ -64,6 +72,8 @@ def query_events(db, params):
     except (ValueError, TypeError):
         raise ValueError('Bộ lọc log không hợp lệ') from None
     filters = []
+    if cursor_mode and before_id:
+        filters.append(MachineLog.id < before_id)
     if days != 'all':
         filters.append(MachineLog.time >= datetime.now(timezone.utc) - timedelta(days=int(days)))
     for field in ('node_id', 'source', 'level'):
@@ -71,9 +81,44 @@ def query_events(db, params):
         if value:
             filters.append(getattr(MachineLog, field) == value)
     total = db.scalar(select(func.count()).select_from(MachineLog).where(*filters))
-    logs = db.scalars(select(MachineLog).where(*filters).order_by(MachineLog.time.desc(), MachineLog.id.desc()).offset((page - 1) * 50).limit(50))
-    return {'total': total, 'page': page, 'limit': 50,
+    order = (MachineLog.id.desc(),) if cursor_mode else (MachineLog.time.desc(), MachineLog.id.desc())
+    logs = list(db.scalars(select(MachineLog).where(*filters).order_by(*order).offset(0 if cursor_mode else (page - 1) * limit).limit(limit)))
+    return {'total': total, 'page': page, 'limit': limit,
+            'next_before_id': logs[-1].id if cursor_mode and len(logs) == limit and total > limit else None,
             'sources': list(db.scalars(select(MachineLog.source).distinct().order_by(MachineLog.source))),
             'logs': [{'id': row.id, 'node_id': row.node_id, 'event_id': row.event_id,
                       'time': (row.time.replace(tzinfo=timezone.utc) if row.time.tzinfo is None else row.time).isoformat(),
                       'source': row.source, 'level': row.level, 'message': row.message} for row in logs]}
+
+
+def event_feed(db, params):
+    """Ingestion-order feed for the hub. A first request establishes a live boundary."""
+    try:
+        after = params.get('after_id')
+        after = int(after) if after is not None else None
+        limit = int(params.get('limit', 12))
+        kind = params.get('kind', 'all')
+        if (after is not None and not 0 <= after <= 2**63 - 1) or not 1 <= limit <= 20 or kind not in ('all', 'error', 'regular'):
+            raise ValueError
+    except (ValueError, TypeError):
+        raise ValueError('Mốc đọc log không hợp lệ') from None
+    head = db.scalar(select(func.max(MachineLog.id))) or 0
+    if after is None or after > head:
+        return {'logs': [], 'next_cursor': head, 'latest_id': head,
+                'has_more': False, 'reset_required': after is not None}
+    filters = [MachineLog.id > after, MachineLog.id <= head]
+    node = params.get('node_id')
+    if node:
+        filters.append(MachineLog.node_id == node)
+    if kind == 'error':
+        filters.append(MachineLog.level == 'ERROR')
+    elif kind == 'regular':
+        filters.append(MachineLog.level.in_(('INFO', 'WARN')))
+    rows = list(db.scalars(select(MachineLog).where(*filters).order_by(MachineLog.id).limit(limit + 1)))
+    more = len(rows) > limit
+    rows = rows[:limit]
+    return {'logs': [{'id': row.id, 'node_id': row.node_id, 'source': row.source, 'level': row.level,
+                     'time': (row.time.replace(tzinfo=timezone.utc) if row.time.tzinfo is None else row.time).isoformat(),
+                     'message': row.message} for row in rows],
+            'next_cursor': rows[-1].id if more else head, 'latest_id': head,
+            'has_more': more, 'reset_required': False}

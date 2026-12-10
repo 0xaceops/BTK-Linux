@@ -32,12 +32,12 @@ for name in ('host_monitor.py','check_cluster.py','check-monitor-bot.py','requir
 sys.path.insert(0,str(source))
 from deploy.check_cluster import read_env
 settings=read_env(source/'.env')
-keys=('WEB_IP','CRAWLER_IP','DATA_IP','AI_IP','MONITOR_IP','MONITOR_MODE','CAREERHUB_API','ADMIN_API_KEY')
+keys=('WEB_IP','CRAWLER_IP','DATA_IP','AI_IP','MONITOR_IP','MONITOR_MODE','CAREERHUB_API','ADMIN_API_KEY','TELEGRAM_MACHINE_LOGS')
 (target/'.env').write_text(''.join(f'{k}={settings[k]}\n' for k in keys if k in settings),encoding='utf-8')
 (target/'.env').chmod(0o640)
 os.chown(target/'.env',0,0)
 (target/'runtime').mkdir(exist_ok=True,mode=0o750)
-for name in ('telegram-monitor.json','telegram-channel.json','telegram-bot-state.json','monitor-state.json','public-url.txt','public-disabled.flag'):
+for name in ('telegram-monitor.json','telegram-channel.json','telegram-bot-state.json','telegram-machine-log-state.json','monitor-state.json','public-url.txt','public-disabled.flag'):
     existing, destination=source/'runtime'/name,target/'runtime'/name
     if existing.is_file() and not destination.exists():
         shutil.copyfile(existing,destination)
@@ -54,7 +54,7 @@ install -d -o careerhub-monitor -g careerhub-monitor -m 0750 runtime
 install -d -o careerhub-monitor -g careerhub-monitor -m 0755 runtime/monitoring
 chgrp careerhub-monitor .env
 chmod 0640 .env
-for file in telegram-monitor.json telegram-channel.json telegram-bot-state.json monitor-state.json public-url.txt public-disabled.flag; do
+for file in telegram-monitor.json telegram-channel.json telegram-bot-state.json telegram-machine-log-state.json monitor-state.json public-url.txt public-disabled.flag; do
     if [[ -f "runtime/$file" ]]; then
         chown careerhub-monitor:careerhub-monitor "runtime/$file"
         chmod 0600 "runtime/$file"

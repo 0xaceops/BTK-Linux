@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from backend.monitor_alerts import AlertTracker
 from backend.monitor_bot import MonitorBot, telegram_request
+from backend.telegram_machine_logs import MachineLogForwarder
 from backend.vm_monitoring import vm_alert_conditions
 
 RUNTIME = ROOT / 'runtime'
@@ -25,6 +26,7 @@ SETTINGS = RUNTIME / 'telegram-monitor.json'
 STATE = RUNTIME / 'monitor-state.json'
 CHANNEL = RUNTIME / 'telegram-channel.json'
 BOT_STATE = RUNTIME / 'telegram-bot-state.json'
+LOG_STATE = RUNTIME / 'telegram-machine-log-state.json'
 REQUIRED = ('api', 'worker', 'beat', 'db', 'redis', 'ai', 'public')
 
 
@@ -153,6 +155,41 @@ def fetch_crawl(env):
     return data.get('crawl') if data else None
 
 
+def fetch_machine_logs(env, params, feed=False):
+    try:
+        response = requests.get(env.get('CAREERHUB_API', 'http://127.0.0.1:8888').rstrip('/') +
+                                '/api/system/machine-logs' + ('/feed' if feed else ''), params=params,
+                                headers={'X-Admin-Key': env['ADMIN_API_KEY']}, timeout=(2, 5), allow_redirects=False)
+        if response.status_code != 200:
+            return None
+        data = response.json()
+        if not isinstance(data, dict) or not isinstance(data.get('logs'), list):
+            return None
+        if feed and (type(data.get('next_cursor')) is not int or data['next_cursor'] < 0):
+            return None
+        return data
+    except (requests.RequestException, KeyError, ValueError, TypeError):
+        return None
+
+
+def forward_machine_logs(forwarder, once=False):
+    """Network delivery has its own loop so slow Telegram cannot stall telemetry."""
+    while True:
+        started = time.monotonic()
+        try:
+            env, settings = private_env(), read_json(SETTINGS)
+            enabled = str(env.get('TELEGRAM_MACHINE_LOGS', '1')).lower() in ('1', 'true', 'yes')
+            if enabled and settings.get('bot_token') and settings.get('chat_id'):
+                target = read_json(CHANNEL).get('chat_id') or settings['chat_id']
+                forwarder.tick(read_json(METRICS / 'host.json').get('nodes', []), target, time.time(),
+                               username=read_json(BOT_STATE).get('bot_username'))
+        except Exception as exc:
+            print(type(exc).__name__, 'machine log delivery failed (credentials hidden)', flush=True)
+        if once:
+            return
+        time.sleep(max(1, 15 - (time.monotonic() - started)))
+
+
 def alert_conditions(snapshot, crawl, previous_keys=()):
     conditions = {key: None for key in previous_keys}
     conditions['CPU'] = f"CPU {snapshot['cpu_percent']:.1f}% liên tục ít nhất 5 phút." if snapshot['cpu_percent'] >= 95 else None
@@ -229,6 +266,9 @@ def main(once=False):
     tracker = AlertTracker(saved.get('critical_alerts', saved.get('alerts')), consecutive=1, cooldown=None)
     delivery = saved.get('delivery', {})
     last_target = saved.get('alert_target') or read_json(CHANNEL).get('chat_id') or read_json(SETTINGS).get('chat_id')
+    log_forwarder = MachineLogForwarder(LOG_STATE,
+        lambda params: fetch_machine_logs(private_env(), params, feed=True),
+        lambda payload: telegram_request(read_json(SETTINGS), 'sendMessage', payload))
     def public_url():
         if (RUNTIME / 'public-disabled.flag').exists():
             return ''
@@ -238,8 +278,10 @@ def main(once=False):
             return ''
     if not once:
         bot = MonitorBot(SETTINGS, BOT_STATE, CHANNEL, METRICS / 'host.json',
-                         lambda: fetch_crawl(private_env()), public_url)
+                         lambda: fetch_crawl(private_env()), public_url,
+                         log_loader=lambda params: fetch_machine_logs(private_env(), params))
         threading.Thread(target=bot.run, daemon=True, name='telegram-menu').start()
+        threading.Thread(target=forward_machine_logs, args=(log_forwarder,), daemon=True, name='telegram-machine-logs').start()
     while True:
         tick = time.monotonic()
         try:
@@ -278,7 +320,11 @@ def main(once=False):
                 if delivered:
                     tracker.acknowledge(urgent, time.time())
             bot_status = read_json(BOT_STATE)
+            logs_enabled = str(env.get('TELEGRAM_MACHINE_LOGS', '1')).lower() in ('1', 'true', 'yes')
             snapshot['telegram'] = {'configured': configured, 'policy': 'emergency_only',
+                                    'bot_username': bot_status.get('bot_username'),
+                                    'machine_logs_enabled': logs_enabled,
+                                    'machine_logs_delivery': log_forwarder.status(),
                                     'menu_status': bot_status.get('poll_status', 'starting'),
                                     'channel_connected': bool(channel.get('chat_id')), 'channel_title': channel.get('title'), **delivery}
             snapshot['alerts'] = [{'key': key, 'message': value} for key, value in conditions.items() if value]

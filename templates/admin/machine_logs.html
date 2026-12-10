@@ -13,7 +13,7 @@
   </form>
 </section>
 <section class="panel">
-  <div class="panel-heading"><h2>Log vận hành</h2><span id="machine-log-total" class="muted small" role="status">Đang tải…</span></div>
+  <div class="panel-heading"><h2>Log vận hành</h2><div class="actions"><span id="machine-log-total" class="muted small" role="status">Đang tải…</span><a id="telegram-machine-logs" class="button" hidden target="_blank" rel="noopener noreferrer">Log từng máy trong bot ↗</a></div></div>
   <p class="machine-log-note muted small">Dịch vụ Ubuntu và container CareerHub. Thu thập các dòng gần nhất, lưu riêng trong PostgreSQL; không thay thế toàn bộ journal gốc.</p>
   <div class="table-scroll"><table class="machine-log-table"><thead><tr><th>Thời gian · UTC+7</th><th>Máy</th><th>Mức độ</th><th>Dịch vụ</th><th>Nội dung</th></tr></thead><tbody id="machine-log-rows"></tbody></table></div>
   <div class="pagination"><button type="button" id="machine-log-prev">← Trước</button><span id="machine-log-page"></span><button type="button" id="machine-log-next">Sau →</button></div>

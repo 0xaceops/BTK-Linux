@@ -46,16 +46,18 @@
     text('crawl-progress', pieces.join(' · '));
   }
   function metric(label, value, warning = false) { return `<div class="metric${warning ? ' warning' : ''}"><small>${esc(label)}</small><strong>${esc(value)}</strong></div>`; }
-  function renderNodes(nodes) {
+  function renderNodes(nodes, botUsername) {
+    const botURL = /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(botUsername || '') ? 'https://t.me/' + botUsername : null;
     const states = {online:['Đang kết nối','ok'], stale:['Số liệu cũ','warn'], offline:['Mất kết nối','error'], awaiting:['Chưa có số liệu','neutral'], disabled:['Đã tắt','neutral']};
     html('vm-cards', nodes.length ? nodes.map(node => {
       const m = node.metrics, state = states[node.status] || ['Chưa rõ','neutral'];
       const top = `<div class="row"><h3>${esc(node.name || node.id)}</h3>${badge(...state)}</div><p class="meta">${esc([node.owner, node.role].filter(Boolean).join(' · ') || node.id)}</p>`;
-      if (!m) return `<article class="vm-card">${top}<p class="muted small">Chưa nhận dữ liệu. Kiểm tra agent trên máy này.</p></article>`;
+      const links = `<div class="actions small"><a href="/admin/machine-logs?node_id=${encodeURIComponent(node.id)}">Xem log máy →</a>${botURL ? `<a href="${botURL}?start=logs_${encodeURIComponent(node.id)}" target="_blank" rel="noopener noreferrer">Xem log trong bot ↗</a>` : ''}</div>`;
+      if (!m) return `<article class="vm-card">${top}<p class="muted small">Chưa nhận dữ liệu. Kiểm tra agent trên máy này.</p>${links}</article>`;
       const disks = m.disks || [], root = disks.find(d => d.drive === '/') || disks[0];
       const readings = m.temperature?.sensors || [], hottest = readings.length ? Math.max(...readings.map(r => r.celsius)) : null;
       const temperature = hottest === null ? (m.temperature?.status === 'unsupported' ? 'Không có cảm biến' : 'Cần cập nhật agent') : `${hottest.toFixed(1)} °C`;
-      return `<article class="vm-card${node.status === 'online' ? '' : ' stale'}">${top}<div class="metric-grid vm-metrics">${metric('CPU', percent(m.cpu_percent), m.cpu_percent >= 95)}${metric('Nhiệt độ CPU · cao nhất', temperature, hottest >= 95)}${metric('RAM khả dụng', gib(m.ram?.available), m.ram?.used_percent >= 95)}${metric(root ? `Ổ ${root.drive} trống` : 'Ổ đĩa', gib(root?.free), root?.used_percent >= 98)}</div><p class="muted small">${node.status === 'online' ? 'Cập nhật' : 'Mẫu cuối'}: ${esc(clock(m.received_at || node.last_seen || m.sampled_at))}</p><a class="small" href="/admin/machine-logs?node_id=${encodeURIComponent(node.id)}">Xem log máy →</a><details class="vm-detail"><summary>Ổ đĩa, cảm biến và container</summary><ul class="disk-list">${disks.map(d => `<li>${esc(d.drive)}: còn ${esc(gib(d.free))} / ${esc(gib(d.total))}</li>`).join('')}${readings.map(r => `<li>${esc(r.sensor)}: ${esc(r.celsius)} °C</li>`).join('')}</ul><div class="vm-docker-output">${window.renderVmDocker(m.docker, node.status === 'online')}</div></details></article>`;
+      return `<article class="vm-card${node.status === 'online' ? '' : ' stale'}">${top}<div class="metric-grid vm-metrics">${metric('CPU', percent(m.cpu_percent), m.cpu_percent >= 95)}${metric('Nhiệt độ CPU · cao nhất', temperature, hottest >= 95)}${metric('RAM khả dụng', gib(m.ram?.available), m.ram?.used_percent >= 95)}${metric(root ? `Ổ ${root.drive} trống` : 'Ổ đĩa', gib(root?.free), root?.used_percent >= 98)}</div><p class="muted small">${node.status === 'online' ? 'Cập nhật' : 'Mẫu cuối'}: ${esc(clock(m.received_at || node.last_seen || m.sampled_at))}</p>${links}<details class="vm-detail"><summary>Ổ đĩa, cảm biến và container</summary><ul class="disk-list">${disks.map(d => `<li>${esc(d.drive)}: còn ${esc(gib(d.free))} / ${esc(gib(d.total))}</li>`).join('')}${readings.map(r => `<li>${esc(r.sensor)}: ${esc(r.celsius)} °C</li>`).join('')}</ul><div class="vm-docker-output">${window.renderVmDocker(m.docker, node.status === 'online')}</div></details></article>`;
     }).join('') : '<p class="empty">Chưa đăng ký máy Ubuntu. Cài agent cho từng máy để xem số liệu.</p>');
   }
   function renderHost(host) {
@@ -74,11 +76,17 @@
       text('summary-errors', number(crawl.errors_15m)); text('summary-updated', 'Cập nhật: ' + clock(new Date()));
     }
     if (['overview','sources'].includes(page)) crawlLine(crawl);
-    if (page === 'monitoring') { renderNodes(nodes); renderHost(host); text('monitor-updated', 'Làm mới: ' + clock(new Date())); }
+    if (page === 'monitoring') { renderNodes(nodes, host.telegram?.bot_username); renderHost(host); text('monitor-updated', 'Làm mới: ' + clock(new Date())); }
+    const botLink = el('telegram-machine-logs'), username = host.telegram?.bot_username;
+    if (botLink) {
+      botLink.hidden = !/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(username || '');
+      if (!botLink.hidden) botLink.href = 'https://t.me/' + username + '?start=logs';
+    }
     if (page === 'notifications') {
       const t = host.telegram || {};
       text('telegram-status', !host.sampled_at ? 'Chưa nhận trạng thái từ máy giám sát.' : !t.configured ? 'Chưa cấu hình Telegram trên máy giám sát.' : t.channel_connected ? 'Đã kết nối kênh: ' + (t.channel_title || 'Kênh riêng') : 'Đã cấu hình bot · chưa kết nối kênh riêng.');
       if (host.stale) text('telegram-status', el('telegram-status').textContent + ' Trạng thái đã cũ; kiểm tra dịch vụ giám sát.');
+      text('telegram-log-policy', t.machine_logs_enabled === undefined ? 'Cập nhật hub giám sát để gửi và xem log máy trong bot.' : t.machine_logs_enabled ? 'Log INFO/WARN gửi theo đợt; ERROR được ưu tiên. Mở Log từng máy trong bot để lọc và xem lại.' : 'Tự gửi log máy đang tắt. Vẫn xem log theo menu trong bot; cảnh báo tài nguyên gửi khi khẩn cấp.');
     }
   }
   let sources = [];
@@ -115,7 +123,7 @@
     text('moderation-summary', `${data.total} tin · trang ${moderationPage}/${Math.max(1, Math.ceil(data.total/20))}`);
     el('moderation-prev').disabled = moderationPage <= 1; el('moderation-next').disabled = moderationPage * 20 >= data.total;
   }
-  if (['overview','sources','monitoring','notifications'].includes(page)) poll(loadStatus, 15000);
+  if (['overview','sources','monitoring','notifications','machine_logs'].includes(page)) poll(loadStatus, 15000);
   if (page === 'sources') {
     poll(loadSources, 30000); bind('source-search','input',renderSources); bind('source-state','change',renderSources);
     bind('refresh-sources','click',event => action(event.currentTarget,'source-message',loadSources));

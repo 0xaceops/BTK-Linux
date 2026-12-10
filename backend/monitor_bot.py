@@ -1,5 +1,6 @@
 """Read-only Telegram menu. Only owner or confirmed private-channel members may read metrics."""
 import json
+import re
 import time
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
@@ -38,18 +39,20 @@ def save_json(path, data):
             time.sleep(.1)
 
 
-POLICY_TEXT = ('Chỉ tự gửi cảnh báo khẩn cấp:\n'
+POLICY_TEXT = ('Cảnh báo tài nguyên khi khẩn cấp:\n'
                '• CPU ≥ 95% liên tục 5 phút.\n'
                '• RAM ≥ 95% hoặc còn dưới 500 MiB liên tục 2 phút.\n'
                '• Ổ đĩa ≥ 98%, hoặc phân vùng từ 10 GiB còn dưới 2 GiB, liên tục 1 phút.\n'
                '• Docker/API/dịch vụ dừng, unhealthy hoặc web công khai không truy cập được liên tục 1 phút.\n\n'
                'Mỗi sự cố gửi một lần, không nhắc lại định kỳ. Sự cố phục hồi rồi tái diễn mới báo lại. '
-               'Không tự gửi tiến độ crawl, báo cáo định kỳ, lỗi nguồn thông thường hay tin phục hồi. '
-               'Máy Ubuntu mất tín hiệu từ 3 phút sẽ báo riêng theo tên máy. Ngưỡng CPU/RAM/ổ đĩa áp dụng cho máy Ubuntu đã kết nối; tài nguyên Windows đang thử nghiệm không gửi cảnh báo dung lượng vào kênh. Bấm menu để xem khi cần.')
+               'Không tự gửi tiến độ crawl hay tin phục hồi. '
+               'Máy Ubuntu mất tín hiệu từ 3 phút sẽ báo riêng theo tên máy. Ngưỡng CPU/RAM/ổ đĩa áp dụng cho máy Ubuntu đã kết nối; tài nguyên Windows đang thử nghiệm không gửi cảnh báo dung lượng vào kênh.\n\n'
+               'Log máy: ERROR ưu tiên gửi ở vòng kiểm tra kế tiếp; INFO/WARN gộp khoảng mỗi phút theo máy, gửi không rung/chuông. '
+               'Khi nhiều log hoặc mạng chậm, các đợt còn lại tiếp tục từ mốc đã lưu. Chọn Log từng máy để xem ngay.')
 
 
 class MonitorBot:
-    def __init__(self, settings_path, state_path, channel_path, snapshot_path, crawl_loader, public_url_loader, call=None):
+    def __init__(self, settings_path, state_path, channel_path, snapshot_path, crawl_loader, public_url_loader, call=None, log_loader=None):
         self.settings_path = settings_path
         self.state_path = state_path
         self.channel_path = channel_path
@@ -59,6 +62,7 @@ class MonitorBot:
         self.state = load_json(state_path)
         self.identity = None
         self.override_call = call
+        self.log_loader = log_loader
 
     def call(self, method, payload=None, timeout=12):
         if self.override_call:
@@ -83,11 +87,14 @@ class MonitorBot:
     def keyboard(self, user_id, section='menu'):
         local_label = 'Hub' if load_json(self.snapshot_path).get('environment') == 'cluster-hub' else 'Máy thử'
         rows = [[{'text': '☁️ Các máy Ubuntu', 'callback_data': 'view:nodes'}],
+                [{'text': '📋 Log từng máy', 'callback_data': 'view:machine_logs'}],
                 [{'text': '🧪 ' + local_label + ': CPU & RAM', 'callback_data': 'view:resources'}, {'text': '🧪 ' + local_label + ': Ổ đĩa', 'callback_data': 'view:disks'}],
                 [{'text': '🔎 Tiến độ crawl', 'callback_data': 'view:crawl'}, {'text': '⚙️ Dịch vụ', 'callback_data': 'view:services'}],
                 [{'text': '🚨 Chính sách khẩn cấp', 'callback_data': 'view:alerts'}]]
-        if section == 'nodes':
-            rows = [[{'text': (n['name'] or n['id'])[:45], 'callback_data': 'vm:' + n['id']}] for n in load_json(self.snapshot_path).get('nodes', [])] + rows
+        if section in ('nodes', 'machine_logs'):
+            prefix = 'ml:' if section == 'machine_logs' else 'vm:'
+            suffix = ':all:0' if section == 'machine_logs' else ''
+            rows = [[{'text': (n['name'] or n['id'])[:45], 'callback_data': prefix + n['id'] + suffix}] for n in load_json(self.snapshot_path).get('nodes', [])] + rows
         if section != 'menu':
             rows.append([{'text': '↻ Cập nhật mục này', 'callback_data': 'view:' + section}])
         url = self.public_url_loader()
@@ -99,6 +106,7 @@ class MonitorBot:
 
     def send_panel(self, chat_id, user_id, section='menu', message_id=None, text=None, keyboard=None):
         payload = {'chat_id': chat_id, 'text': (text or self.panel(section))[:4000],
+                   'link_preview_options': {'is_disabled': True},
                    'reply_markup': keyboard or self.keyboard(user_id, section)}
         if message_id:
             payload['message_id'] = message_id
@@ -118,6 +126,10 @@ class MonitorBot:
 
     def panel(self, section):
         snapshot = load_json(self.snapshot_path)
+        if section == 'machine_logs':
+            return ('📋 Log từng máy Ubuntu\nChọn máy để xem log INFO, WARN và ERROR trong 3 ngày gần nhất. '
+                    'Có lọc mức độ và xem log cũ hơn. Log nguồn tuyển dụng vẫn nằm ở mục Nhật ký trên web.'
+                    if snapshot.get('nodes') else 'Chưa có máy Ubuntu được đăng ký. Cài agent trước để thu log máy.')
         if section == 'nodes':
             nodes = snapshot.get('nodes', [])
             if not nodes:
@@ -174,13 +186,43 @@ class MonitorBot:
                     '2. Tên kênh → Administrators → Add Admin → thêm @truongtulongbot, cho quyền Post Messages.\n'
                     '3. Bot sẽ gửi nút xác nhận kênh tại đây. Nếu đã thêm bot từ trước, chuyển tiếp một bài đăng từ kênh vào cuộc chat này.\n'
                     '4. Xác nhận đúng kênh, rồi gửi link mời riêng cho thành viên.\n\n'
-                    'Kênh nhận cảnh báo khẩn cấp. Thành viên trong kênh mở bot, gửi /start để xem số liệu riêng khi cần; người ngoài không xem được.')
-        return 'A6 CareerHub\nChọn Các máy Ubuntu để xem từng máy trong nhóm. Số liệu máy thử nghiệm/hub hiển thị riêng.\n\nBot chỉ tự gửi cảnh báo khẩn cấp; các số liệu và tiến độ được xem theo yêu cầu.'
+                    'Kênh nhận cảnh báo tài nguyên và các đợt log máy. Thành viên trong kênh mở bot, gửi /start để xem số liệu hoặc log riêng khi cần; người ngoài không xem được.')
+        return 'A6 CareerHub\nChọn Các máy Ubuntu để xem tài nguyên hoặc Log từng máy để xem hoạt động.\n\nLog thường gửi theo đợt; ERROR và cảnh báo khẩn cấp được ưu tiên. Các số liệu và tiến độ khác xem theo menu.'
+
+    def machine_log_panel(self, node_id, level='all', before=0):
+        from .telegram_machine_logs import format_logs
+        node = next((n for n in load_json(self.snapshot_path).get('nodes', []) if n['id'] == node_id), None)
+        keyboard = {'inline_keyboard': [[{'text': '☁️ Chọn máy khác', 'callback_data': 'view:machine_logs'}]]}
+        if not node:
+            return 'Máy chưa được đăng ký hoặc đã ngừng theo dõi.', keyboard
+        rows = []
+        if self.log_loader:
+            params = {'node_id': node_id, 'days': '3', 'cursor': '1', 'before_id': before, 'limit': 8}
+            if level != 'all':
+                params['level'] = level
+            data = self.log_loader(params)
+        else:
+            data = None
+        if data is None:
+            text = 'Chưa đọc được log từ API nội bộ. Kiểm tra Web, kết nối và khóa admin của hub.'
+        else:
+            rows = data.get('logs', [])
+            text = format_logs(node.get('name') or node_id, node_id, rows) if rows else 'Chưa có log khớp bộ lọc trong 3 ngày gần nhất. Kiểm tra agent trên máy này.'
+        buttons = [[{'text': ('✓ ' if level == value else '') + label, 'callback_data': f'ml:{node_id}:{value}:0'}
+                    for value, label in (('all', 'Tất cả'), ('INFO', 'INFO'), ('WARN', 'WARN'), ('ERROR', 'ERROR'))]]
+        buttons.append([{'text': '↻ Mới nhất', 'callback_data': f'ml:{node_id}:{level}:0'}])
+        if data and data.get('next_before_id'):
+            buttons[-1].append({'text': 'Cũ hơn →', 'callback_data': f"ml:{node_id}:{level}:{data['next_before_id']}"})
+        keyboard['inline_keyboard'] = buttons + keyboard['inline_keyboard']
+        url = self.public_url_loader()
+        if url:
+            keyboard['inline_keyboard'].append([{'text': '🌐 Xem đầy đủ trên web', 'url': url.rstrip('/') + '/admin/machine-logs?node_id=' + node_id}])
+        return text, keyboard
 
     def vm_panel(self, node_id):
         nodes = load_json(self.snapshot_path).get('nodes', [])
         node = next((n for n in nodes if n['id'] == node_id), None)
-        keyboard = {'inline_keyboard': [[{'text': '↻ Cập nhật máy này', 'callback_data': 'vm:' + node_id}], [{'text': '☁️ Danh sách máy Ubuntu', 'callback_data': 'view:nodes'}]]}
+        keyboard = {'inline_keyboard': [[{'text': '📋 Log máy này', 'callback_data': f'ml:{node_id}:all:0'}], [{'text': '↻ Cập nhật máy này', 'callback_data': 'vm:' + node_id}], [{'text': '☁️ Danh sách máy Ubuntu', 'callback_data': 'view:nodes'}]]}
         if not node:
             return 'Máy chưa được đăng ký hoặc đã ngừng theo dõi.', keyboard
         states = {'online': 'Đang gửi số liệu', 'stale': 'Số liệu đã cũ', 'offline': 'Mất tín hiệu', 'awaiting': 'Chờ agent kết nối', 'disabled': 'Tạm tắt', 'monitor_unavailable': 'Chưa đọc được bộ lưu số liệu'}
@@ -244,7 +286,7 @@ class MonitorBot:
             return self.send_panel(self.owner(), self.owner(), 'channel', text='Chưa xác minh được kênh riêng. Bạn và bot cần là quản trị viên; bot cần quyền Post Messages.\n\n' + self.panel('channel'))
         self.state['candidate'] = {'chat_id': chat_id, 'title': channel['title'], 'expires': time.time() + 1800}
         save_json(self.state_path, self.state)
-        return self.send_panel(self.owner(), self.owner(), text='Kết nối kênh riêng “' + channel['title'] + '”?\n\nSau khi xác nhận, cảnh báo khẩn cấp sẽ gửi vào kênh này thay cho tin riêng. Thành viên kênh được dùng menu xem số liệu.',
+        return self.send_panel(self.owner(), self.owner(), text='Kết nối kênh riêng “' + channel['title'] + '”?\n\nSau khi xác nhận, cảnh báo tài nguyên và các đợt log máy sẽ gửi vào kênh này thay cho tin riêng. Thành viên kênh được dùng menu xem số liệu và log.',
                                keyboard={'inline_keyboard': [[{'text': '✅ Kết nối kênh này', 'callback_data': 'bind:' + str(chat_id)}], [{'text': 'Hủy', 'callback_data': 'cancel:channel'}]]})
 
     def handle(self, update):
@@ -270,6 +312,12 @@ class MonitorBot:
         if callback:
             self.call('answerCallbackQuery', {'callback_query_id': callback['id']})
             data = callback.get('data', '')
+            if data.startswith('ml:'):
+                match = re.fullmatch(r'ml:([a-z0-9][a-z0-9_-]{0,31}):(all|INFO|WARN|ERROR):(\d{1,19})', data)
+                if match and int(match[3]) <= 2**63 - 1:
+                    text, keyboard = self.machine_log_panel(match[1], match[2], int(match[3]))
+                    return self.send_panel(user_id, user_id, 'machine_logs', message_id=message.get('message_id'), text=text, keyboard=keyboard)
+                return
             if data.startswith('vm:'):
                 from .vm_monitoring import NODE_ID
                 node_id = data.split(':', 1)[1]
@@ -293,7 +341,7 @@ class MonitorBot:
                 channel = self.verify_channel(chat_id)
                 if not channel:
                     return self.send_panel(user_id, user_id, 'channel', text='Không còn đủ quyền kết nối kênh. Kiểm tra quyền quản trị viên của bot và bạn.')
-                result = self.call('sendMessage', {'chat_id': chat_id, 'text': 'A6 CareerHub đã kết nối kênh cảnh báo khẩn cấp. Mỗi sự cố gửi một lần. Không đăng tiến độ crawl, báo cáo định kỳ hoặc lỗi nguồn thông thường. Thành viên có thể mở @truongtulongbot và gửi /start để xem số liệu khi cần.'})
+                result = self.call('sendMessage', {'chat_id': chat_id, 'text': 'A6 CareerHub đã kết nối kênh thông báo. Cảnh báo tài nguyên gửi khi khẩn cấp; log máy INFO/WARN gửi theo đợt, ERROR được ưu tiên. Thành viên mở bot /start → Log từng máy để xem chi tiết.'})
                 if not result.get('ok'):
                     return self.send_panel(user_id, user_id, 'channel', text='Chưa gửi được tin xác nhận vào kênh, chưa đổi nơi nhận cảnh báo.')
                 save_json(self.channel_path, {'chat_id': chat_id, 'title': channel['title'], 'connected_at': datetime.now(timezone.utc).isoformat()})
@@ -301,7 +349,7 @@ class MonitorBot:
                 save_json(self.state_path, self.state)
                 return self.send_panel(user_id, user_id, 'channel', message_id=message.get('message_id'))
             section = data.split(':', 1)[1] if data.startswith('view:') else 'menu'
-            if section not in ('menu', 'resources', 'disks', 'crawl', 'services', 'alerts', 'channel', 'nodes'):
+            if section not in ('menu', 'resources', 'disks', 'crawl', 'services', 'alerts', 'channel', 'nodes', 'machine_logs'):
                 return
             if section == 'channel':
                 if user_id != self.owner():
@@ -312,7 +360,17 @@ class MonitorBot:
         origin = message.get('forward_origin', {})
         if user_id == self.owner() and origin.get('type') == 'channel' and self.state.get('await_channel_until', 0) > time.time():
             return self.offer_channel(origin['chat']['id'])
-        text = message.get('text', '').split(' ', 1)[0].split('@', 1)[0]
+        command, _, argument = message.get('text', '').partition(' ')
+        text = command.split('@', 1)[0]
+        if text == '/logs' or (text == '/start' and argument.strip() == 'logs'):
+            return self.send_panel(user_id, user_id, 'machine_logs')
+        if text == '/start' and argument.strip().startswith('logs_'):
+            from .vm_monitoring import NODE_ID
+            node_id = argument.strip()[5:]
+            if NODE_ID.fullmatch(node_id):
+                panel, keyboard = self.machine_log_panel(node_id)
+                return self.send_panel(user_id, user_id, 'machine_logs', text=panel, keyboard=keyboard)
+            return
         if text in ('/start', '/menu', '/status', '/help'):
             return self.send_panel(user_id, user_id)
         if text == '/channel' and user_id == self.owner():
@@ -333,7 +391,11 @@ class MonitorBot:
                         time.sleep(5)
                         continue
                     self.identity = identity['result']
-                    self.call('setMyCommands', {'commands': [{'command': 'start', 'description': 'Mở menu xem hệ thống'}, {'command': 'status', 'description': 'Chọn mục cần xem'}, {'command': 'help', 'description': 'Hướng dẫn sử dụng'}]})
+                    username = self.identity.get('username', '')
+                    if re.fullmatch(r'[A-Za-z][A-Za-z0-9_]{4,31}', username):
+                        self.state['bot_username'] = username
+                        save_json(self.state_path, self.state)
+                    self.call('setMyCommands', {'commands': [{'command': 'start', 'description': 'Mở menu xem hệ thống'}, {'command': 'logs', 'description': 'Xem log từng máy Ubuntu'}, {'command': 'status', 'description': 'Chọn mục cần xem'}, {'command': 'help', 'description': 'Hướng dẫn sử dụng'}]})
                     setup = True
                 result = self.call('getUpdates', {'offset': self.state.get('offset'), 'timeout': 20,
                                                   'allowed_updates': ['message', 'callback_query', 'my_chat_member']}, timeout=25)

@@ -86,7 +86,7 @@ sudo journalctl -u careerhub-vm-agent -n 30 --no-pager
 - CPU Docker **100% tương đương một vCPU**, nên container có thể vượt 100%. RAM hiển thị bộ nhớ dùng / giới hạn Docker báo; nếu chưa đặt giới hạn riêng, giới hạn có thể bằng RAM mà Docker được dùng. RAM theo Docker CLI trên Linux có loại phần cache theo cách tính của CLI ([Docker stats](https://docs.docker.com/reference/cli/docker/container/stats/)).
 - Mỗi mẫu gửi tối đa **32 container/VM**, sắp theo tên; nếu nhiều hơn sẽ ghi rõ số lượng bị giới hạn. Telegram hiện tối đa 8 container/máy và hướng dẫn xem thêm trên Web.
 - Container thiếu healthcheck được ghi rõ; `running` không tự chứng minh ứng dụng bên trong khỏe. Số liệu VM cũ được đánh dấu, không trình bày như trạng thái hiện tại.
-- Phần bổ sung này phục vụ xem số liệu; không tự thêm thông báo định kỳ hoặc cảnh báo cho từng container. Cảnh báo khẩn cấp VM hiện có vẫn giữ nguyên.
+- CPU/RAM container phục vụ xem số liệu; cảnh báo tài nguyên VM vẫn giữ ngưỡng hiện có. Để tự gửi log INFO/WARN/ERROR của từng máy và xem trong bot, làm theo [TELEGRAM-MACHINE-LOGS.md](TELEGRAM-MACHINE-LOGS.md).
 
 Không mở Docker API TCP ra mạng và không chép token Telegram hoặc `.env` vào snapshot. Chỉ người có quyền quản trị Web hoặc thành viên Telegram đã xác minh mới xem được số liệu qua các kênh tương ứng.
 

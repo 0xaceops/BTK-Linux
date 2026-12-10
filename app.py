@@ -112,7 +112,7 @@ def admin_logs_page():
 @app.after_request
 def protect_admin_cache(response):
     if (request.path.startswith('/admin') or request.path.startswith('/api/admin/')
-            or request.path in ('/api/logs','/api/export-logs', '/api/system/machine-logs')
+            or request.path in ('/api/logs','/api/export-logs') or request.path.startswith('/api/system/machine-logs')
             or (request.path == '/api/jobs' and (request.args.get('include_flagged') == '1' or request.args.get('flagged_only') == '1'))):
         response.headers['Cache-Control'] = 'private, no-store'
         response.headers['X-Content-Type-Options'] = 'nosniff'
@@ -314,6 +314,20 @@ def read_vm_events():
     try:
         with Session() as db:
             result = query_events(db, request.args)
+    except ValueError as exc:
+        return error(str(exc), 422)
+    return jsonify(result)
+
+
+@app.get('/api/system/machine-logs/feed')
+def vm_event_feed():
+    denied = require_admin()
+    if denied:
+        return denied
+    from backend.machine_logs import event_feed
+    try:
+        with Session() as db:
+            result = event_feed(db, request.args)
     except ValueError as exc:
         return error(str(exc), 422)
     return jsonify(result)

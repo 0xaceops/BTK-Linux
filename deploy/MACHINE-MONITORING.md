@@ -1,5 +1,7 @@
 # Nhiệt độ và log của từng máy Ubuntu
 
+Để gửi log thường/lỗi và xem log từng máy trong bot, làm theo [TELEGRAM-MACHINE-LOGS.md](TELEGRAM-MACHINE-LOGS.md).
+
 Web hiển thị tại:
 
 - `/admin/monitoring`: CPU, RAM, ổ đĩa, nhiệt độ CPU và container theo từng máy.
