@@ -196,6 +196,17 @@ def test_cv_job_read_keeps_description_only_without_structured_requirements():
             assert item['description']==('' if item['requirements'] else 'Python project')
 
 
+def test_transferable_language_and_years_cannot_make_an_unknown_occupation_relevant():
+    result=evaluate('Mục tiêu: Lập trình viên Python. Kinh nghiệm: 2 năm phát triển phần mềm. Tiếng Anh, Linux.',[
+        job(title='Product Manager IVU',industry='other',skills=[],requirements=['English']),
+        job(2,title='Chuyên Viên Chứng Từ',industry='other',skills=[],requirements=['Tiếng Anh.','1 năm kinh nghiệm.']),
+        job(3,title='IT-Admin',industry='it',skills=[],requirements=['Linux, English.']),
+        job(4,title='Python Developer',industry='it',requirements=['Python, English.']),
+    ])
+    assert [j['id'] for j in result['matched_jobs']]==[4]
+    assert evaluate('English', [job(title='Product Manager IVU',industry='other',skills=[],requirements=['English'])])['score'] is None
+
+
 @pytest.mark.parametrize('value,status,coverage',[(7.5,'matched',1),(6,'partial',.5),(None,'unconfirmed',0)])
 def test_language_certificate_thresholds_are_compared_not_just_the_name(value,status,coverage):
     rated=evaluate_job(profile('Python. Tôi có IELTS'+(' '+str(value) if value is not None else '')+'.'),

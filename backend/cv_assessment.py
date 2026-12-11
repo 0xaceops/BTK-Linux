@@ -20,6 +20,21 @@ ADJACENT={'cybersecurity':{'it'},'it':{'cybersecurity','ai_training'},'finance':
           'manufacturing':{'engineering','logistics'},'engineering':{'manufacturing','energy'},
           'energy':{'engineering'},'admin_hr':{'legal'},'legal':{'admin_hr'}}
 
+# A broad IT category alone cannot distinguish developers from product managers
+# or system administrators. Only constrain a role the CV explicitly targets.
+TECH_ROLES=[
+    ('security',r'pentest|penetration test|cyber|information security|an toan thong tin|an ninh mang|bao mat|security (?:engineer|analyst|architect)|soc analyst'),
+    ('data',r'data (?:scientist|engineer|analyst)|machine learning|ky su du lieu|khoa hoc du lieu|phan tich du lieu'),
+    ('product',r'product (?:manager|owner)|quan ly san pham|giam doc san pham'),
+    ('infrastructure',r'systemadministrator|systemadministration|sysadmin|it[ -]admin|it[ -]support|system (?:administrator|engineer)|network (?:administrator|engineer)|quan tri (?:he thong|mang)|devops|\bsre\b'),
+    ('software',r'developer|software (?:engineer|development)|lap trinh|phat trien phan mem|back[ -]?end|front[ -]?end|full[ -]?stack'),
+]
+
+
+def tech_role(text):
+    value=fold(text)
+    return next((role for role,pattern in TECH_ROLES if re.search(pattern,value)),None)
+
 
 def cv_industry(text):
     value=fold(text); generic=False
@@ -82,16 +97,18 @@ def profile(text):
     explicit=cv_industry(text[:600])
     if explicit!='other':weights[explicit]+=4
     groups=[key for key,value in weights.most_common() if value>0]
-    target='other'
+    target='other'; target_role=None
     for line in clauses(text)[:6]:
         if len(line)>180 or re.match(r'ky nang|skills|chung chi|certif|lien he|contact',fold(line)) or '@' in line:continue
         if not re.search(r'muc tieu|ung tuyen|vi tri|career|objective|sinh vien|ky su|engineer|developer|analyst|accountant|ke toan|kiem toan|giao vien|giang vien|nurse|bac si|dieu duong|designer|nhan vien|chuyen vien|truong (?:nhom|phong)',fold(line)):continue
+        target_role=tech_role(line) or target_role
         guess=cv_industry(line)
         if guess not in ('other','engineering'):
             target=guess;break
     explicit_years=years(text)
     return {'mentions':extracted,'industries':groups,'years':explicit_years if explicit_years is not None else dated_experience(text),
             'target_industry':target,
+            'target_role':target_role,
             'entry':bool(re.search(r'sinh vien|thuc tap|fresher|new graduate|student',fold(text[:1000]))),
             'text':text}
 
@@ -247,9 +264,12 @@ def evaluate_job(p,job):
     if not job.get('industry') and job_group in ('engineering','other'):
         groups=Counter(TERMS[c['requirement']][1] for c in assessed if c['requirement'] in TERMS and TERMS[c['requirement']][1])
         if groups:job_group=groups.most_common(1)[0][0]
-    related_group=not p['industries'] or job_group in p['industries'] or job_group=='other'
+    related_group=job_group in p['industries']
     strong_matches=[item for item in assessed if item['coverage']>=.35 and TERMS.get(item['requirement'],('', ''))[1]]
     candidate=bool(total and score>=35 and (related_group or len(strong_matches)>=2))
+    role=tech_role(job.get('title',''))
+    if p.get('target_role') and role and role!=p['target_role']:
+        candidate=False
     if p['target_industry']!='other' and job_group!='other' and job_group not in {p['target_industry'],*ADJACENT.get(p['target_industry'],set())}:
         candidate=False
     if p['entry'] and (p['years'] is None or p['years']<1) and (
