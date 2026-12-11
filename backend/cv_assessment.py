@@ -26,7 +26,8 @@ TECH_ROLES=[
     ('security',r'pentest|penetration test|cyber|information security|an toan thong tin|an ninh mang|bao mat|security (?:engineer|analyst|architect)|soc analyst'),
     ('data',r'data (?:scientist|engineer|analyst)|machine learning|ky su du lieu|khoa hoc du lieu|phan tich du lieu'),
     ('product',r'product (?:manager|owner)|quan ly san pham|giam doc san pham'),
-    ('infrastructure',r'systemadministrator|systemadministration|sysadmin|it[ -]admin|it[ -]support|system (?:administrator|engineer)|network (?:administrator|engineer)|quan tri (?:he thong|mang)|devops|\bsre\b'),
+    ('project',r'project (?:manager|lead)|projekt(?:manager|leiter)|quan ly du an'),
+    ('infrastructure',r'systemadministrator|systemadministration|sysadmin|it[ -]admin|it[ -]support|system (?:administrator|engineer)|network (?:administrator|engineer)|cloud engineer|platform engineer|quan tri (?:he thong|mang)|devops|\bsre\b'),
     ('software',r'developer|software (?:engineer|development)|lap trinh|phat trien phan mem|back[ -]?end|front[ -]?end|full[ -]?stack'),
 ]
 

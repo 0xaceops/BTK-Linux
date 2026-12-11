@@ -202,6 +202,8 @@ def test_transferable_language_and_years_cannot_make_an_unknown_occupation_relev
         job(2,title='Chuyên Viên Chứng Từ',industry='other',skills=[],requirements=['Tiếng Anh.','1 năm kinh nghiệm.']),
         job(3,title='IT-Admin',industry='it',skills=[],requirements=['Linux, English.']),
         job(4,title='Python Developer',industry='it',requirements=['Python, English.']),
+        job(5,title='IT-Projektmanager',industry='it',requirements=['Python, English.']),
+        job(6,title='Senior Cloud Engineer',industry='it',requirements=['Python, Linux.']),
     ])
     assert [j['id'] for j in result['matched_jobs']]==[4]
     assert evaluate('English', [job(title='Product Manager IVU',industry='other',skills=[],requirements=['English'])])['score'] is None
