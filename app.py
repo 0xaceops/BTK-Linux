@@ -373,8 +373,13 @@ def get_job_detail(job_id):
 def market_trends():
     market = request.args.get('market','vietnam')
     if market not in ('vietnam','international','unknown','all'): return error('Phạm vi thị trường không hợp lệ')
+    try:
+        days = int(request.args.get('days', '30'))
+        if days not in (1, 7, 30): raise ValueError
+    except ValueError:
+        return error('Chỉ hỗ trợ so sánh 1, 7 hoặc 30 ngày', 422)
     with Session() as db:
-        return jsonify(trends(db, market))
+        return jsonify(trends(db, market, days))
 
 
 @app.get("/api/provinces")

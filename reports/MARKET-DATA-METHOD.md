@@ -11,7 +11,7 @@ Hệ thống đo mẫu **tin tuyển dụng trực tuyến** đọc và xác min
 - Remotive/RemoteOK bỏ bộ lọc tiêu đề chỉ chọn IT/AI; Remotive dùng feed toàn ngành được API cung cấp. Dữ liệu quốc tế tách khỏi Việt Nam.
 - Bộ phân loại có 22 nhóm nghề quy ước và mục chưa xác định; không gán tất cả tin chưa phân loại vào CNTT. Đây chưa phải hệ phân ngành thống kê chính thức hoặc mô hình đã đo độ chính xác trên bộ nhãn lớn.
 - Tin có lỗi truy cập tạm thời, 403/429, TLS hoặc mạng không bị tự coi là hết tuyển. Chỉ trạng thái link/nội dung không còn hợp lệ mới được ẩn; thời gian xác minh lại được ghi riêng.
-- Mẫu chỉ hiện tăng/giảm khi có ít nhất 30 ngày quan sát và baseline cách 30 ngày cùng chữ ký nguồn/phương pháp. Thay nguồn, quota hoặc phiên bản phân loại sẽ làm phần so sánh cần tích lũy lại. Biến động khi có cũng chỉ là số tin trong mẫu.
+- Có thể chọn so sánh 1/7/30 ngày; mỗi kỳ cần baseline đúng ngày và chữ ký nguồn/phương pháp khớp hiện tại. Kỳ 7/30 ngày cần ít nhất 7/30 ngày quan sát cùng phương pháp. Thay nguồn, quota hoặc phiên bản phân loại sẽ làm phần so sánh cần tích lũy lại. Biến động khi có cũng chỉ là số tin trong mẫu, chịu ảnh hưởng crawler và tin hết hạn. Xem [cách triển khai và giới hạn](../deploy/MARKET-ANALYSIS.md).
 - Nhóm chưa có dữ liệu không được hiển thị 0% tăng trưởng; ngành không có tin trong mẫu không bị kết luận không có nhu cầu tuyển.
 - Lương hiển thị là trung vị điểm giữa dải lương chào tháng bằng VND, kèm n; không lấy mức tối thiểu hay USD/năm làm thu nhập bình quân lao động Việt Nam.
 

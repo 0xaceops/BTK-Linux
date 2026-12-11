@@ -17,7 +17,7 @@ INDUSTRIES = {
 }
 PATTERNS = [
     ('ai_training', r'ai train|gán nhãn|rlhf|annotation|label(?:l)?ing'),
-    ('cybersecurity', r'cyber|information security|security engineer|pentest|an toàn thông tin|an ninh mạng|soc analyst'),
+    ('cybersecurity', r'cyber|\binfosec\b|information security|\b(?:cloud|network|application|data|product|systems?|it) security\b|\bsecurity (?:engineer|analyst|architect|consultant|operations|research|compliance|standards?)\b|penetration test|pentest|an toàn thông tin|an ninh mạng|bảo mật|\bsoc (?:analyst|engineer|lead|manager)\b|\b(?:red|blue) team\b'),
     ('finance', r'kế toán|kiểm toán|accountant|accounting|auditor|finance|financial|investment|đầu tư'),
     ('banking_insurance', r'ngân hàng|bảo hiểm|banking|insurance|tín dụng|credit officer'),
     ('admin_hr', r'nhân sự|hành chính|thư ký|human resource|recruiter|recruitment|talent acquisition|payroll|\bhr\b|secretary'),
@@ -36,8 +36,8 @@ PATTERNS = [
     ('sales', r'kinh doanh|sales|business development|account manager|account executive|telesales'),
     ('retail', r'bán lẻ|thu ngân|chăm sóc khách hàng|customer support|customer service|customer success|retail|cashier|store manager'),
     ('manufacturing', r'sản xuất|chất lượng|manufactur|production|quality control|qc supervisor|công nhân|\bcnc\b'),
-    ('it', r'phần mềm|lập trình|công nghệ thông tin|software|developer|devops|fullstack|backend|frontend|data scientist|data engineer|machine learning|\bIT\b|\bSRE\b'),
-    ('engineering', r'kỹ sư|kỹ thuật|engineer|cơ khí|điện tử|electrical|mechanical|maintenance|bảo trì|telecom'),
+    ('it', r'phần mềm|lập trình|công nghệ thông tin|software|developer|devops|full[ -]?stack|back[ -]?end|front[ -]?end|data scien|data engineer|machine learning|cloud engineer|platform engineer|\bIT\b|\bCNTT\b|\bSRE\b'),
+    ('engineering', r'kỹ sư|kỹ thuật|engineer|cơ khí|điện tử|electrical|mechanical|maintenance|bảo trì|telecom|\b(?:soc|asic|fpga)\b'),
 ]
 
 

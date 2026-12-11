@@ -134,7 +134,7 @@
           Đào tạo AI & Gán nhãn
         </button>
         <button onclick="applyPillFilter('remote', this)" class="filter-pill bg-white text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 font-medium hover:border-slate-300">
-          Remote (Lương USD)
+          Làm từ xa
         </button>
         <button onclick="applyPillFilter('intern', this)" class="filter-pill bg-white text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 font-medium hover:border-slate-300">
           Sinh viên / Thực tập
@@ -145,6 +145,7 @@
       </div>
 
       <div class="flex items-center gap-2.5 text-xs text-slate-400">
+        <select id="filter-market" aria-label="Thị trường việc làm" onchange="loadJobs()" class="border rounded-lg p-1.5 text-slate-600 bg-white"><option value="all">Mọi thị trường</option><option value="vietnam">Việt Nam</option><option value="international">Quốc tế</option></select>
         <div>
           Hiển thị <span id="job-count" class="font-bold text-slate-700">--</span> việc làm
         </div>
@@ -177,7 +178,7 @@
     </div>
 
     <section class="bg-white border border-slate-200 rounded-xl p-4 mb-5">
-      <div class="flex flex-wrap items-center justify-between gap-3"><h3 class="font-bold text-sm">Dữ liệu hiện có</h3><select id="market-scope" aria-label="Phạm vi thị trường" onchange="loadMarketTrendsPage()" class="text-sm border rounded-lg p-2"><option value="vietnam">Việt Nam</option><option value="international">Quốc tế</option><option value="all">Tất cả thị trường</option></select></div>
+      <div class="flex flex-wrap items-center justify-between gap-3"><h3 class="font-bold text-sm">Dữ liệu hiện có</h3><div class="flex flex-wrap gap-2"><select id="market-days" aria-label="Kỳ so sánh" onchange="loadMarketTrendsPage()" class="text-sm border rounded-lg p-2"><option value="1">So với hôm qua</option><option value="7">So với 7 ngày trước</option><option value="30">So với 30 ngày trước</option></select><select id="market-scope" aria-label="Phạm vi thị trường" onchange="loadMarketTrendsPage()" class="text-sm border rounded-lg p-2"><option value="vietnam">Việt Nam</option><option value="international">Quốc tế</option><option value="all">Tất cả thị trường</option></select></div></div>
       <p id="coverage-notice" class="text-xs text-amber-800 mt-3"></p>
       <div id="coverage-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3"></div>
       <p id="coverage-details" class="text-xs text-slate-500 mt-3 leading-relaxed"></p>
@@ -209,8 +210,19 @@
     </div>
 
     <p id="market-history-status" class="text-xs text-slate-500 mb-4" aria-live="polite"></p>
+    <section class="bg-white border border-slate-200 rounded-xl p-4 mb-5">
+      <h3 class="text-sm font-bold">CNTT & An toàn thông tin</h3>
+      <p id="market-tech-summary" class="text-sm mt-2 text-slate-700"></p>
+      <p class="text-xs mt-1 text-slate-500">Ít tin trong mẫu không có nghĩa thị trường ít tuyển. Đổi phạm vi để xem Việt Nam hoặc quốc tế.</p>
+      <details class="mt-3 text-xs text-slate-600"><summary class="cursor-pointer">Nguồn có tin CNTT/ATTT</summary><div id="market-tech-sources" class="mt-2 space-y-2"></div></details>
+    </section>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+      <section class="bg-white border border-slate-200 rounded-xl p-4"><h3 class="text-sm font-bold">Kỹ năng xuất hiện trong tin</h3><p id="market-skills-caption" class="text-xs mt-1 text-slate-500"></p><div id="market-skills" class="mt-3 space-y-2"></div></section>
+      <section class="bg-white border border-slate-200 rounded-xl p-4"><h3 class="text-sm font-bold">Địa điểm có nhiều tin</h3><p class="text-xs mt-1 text-slate-500">Địa điểm chính của mỗi tin trong phạm vi đã chọn</p><div id="market-locations" class="mt-3 space-y-2"></div></section>
+    </div>
+    <details class="bg-white border border-slate-200 rounded-xl p-4 mb-5"><summary class="text-sm font-bold cursor-pointer">Lịch sử mẫu đã lưu</summary><p class="text-xs text-slate-500 mt-2">Snapshot thực tế của Việt Nam; mỗi ngày có thể cập nhật khi crawl. Khác nguồn hoặc cách phân loại sẽ không dùng làm mốc so sánh.</p><div id="market-observations" class="text-xs mt-3 space-y-2"></div></details>
     <!-- BẢNG SO SÁNH TRỰC QUAN 2 CỘT (TĂNG TRƯỞNG VS GIẢM SÚT) - DỄ NHÌN NHẤT -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+    <div id="market-changes" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6" style="display:none">
       
       <!-- Cột ngành TĂNG TRƯỞNG -->
       <div class="bg-white p-5 rounded-xl border border-slate-200/80">
@@ -408,6 +420,7 @@
     let allJobs = [];
     let barChartInstance = null;
     let pieChartInstance = null;
+    let marketRequestNumber = 0;
     const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const safeURL = value => { try { const u = new URL(value, location.origin); return ['https:', 'http:'].includes(u.protocol) ? u.href : '#'; } catch { return '#'; } };
 
@@ -451,9 +464,10 @@
       const q = document.getElementById('filter-q').value;
       const province = document.getElementById('filter-province').value;
       const industry = document.getElementById('filter-industry').value;
+      const market = document.getElementById('filter-market').value;
 
       try {
-        const res = await fetch(`/api/jobs?q=${encodeURIComponent(q)}&province=${encodeURIComponent(province)}&industry=${encodeURIComponent(industry)}&tag=${encodeURIComponent(currentTag)}&page=${Math.max(1,page)}&limit=50`);
+        const res = await fetch(`/api/jobs?q=${encodeURIComponent(q)}&province=${encodeURIComponent(province)}&industry=${encodeURIComponent(industry)}&market=${encodeURIComponent(market)}&tag=${encodeURIComponent(currentTag)}&page=${Math.max(1,page)}&limit=50`);
         const data = await res.json();
         allJobs = data.jobs;
         currentJobsPage = Math.max(1,page);
@@ -625,12 +639,24 @@
     // TRANG XU HƯỚNG THỊ TRƯỜNG (DỄ SO SÁNH, GỌN GÀNG)
     // ==========================================
     async function loadMarketTrendsPage() {
+      const requestNumber = ++marketRequestNumber;
       try {
         const scope = document.getElementById('market-scope').value;
-        const res = await fetch('/api/market/trends?market=' + encodeURIComponent(scope));
+        const days = document.getElementById('market-days').value;
+        const res = await fetch('/api/market/trends?market=' + encodeURIComponent(scope) + '&days=' + encodeURIComponent(days));
         const data = await res.json();
-        if (!data.success) return;
+        if (requestNumber !== marketRequestNumber) return;
+        if (!res.ok || !data.success) throw new Error(data.message || 'Không tải được thống kê');
         const coverage = data.coverage;
+        const periodLabel = `So với ${data.comparison_days} ngày trước`;
+        const analysis = data.analysis;
+        document.getElementById('market-tech-summary').textContent = `${analysis.it_count} tin CNTT · ${analysis.security_count} tin ATTT · ${scope === 'vietnam' ? 'Việt Nam' : scope === 'international' ? 'Quốc tế' : 'Tất cả thị trường'}`;
+        document.getElementById('market-skills-caption').textContent = `${analysis.skills_jobs}/${coverage.sample_jobs} tin có kỹ năng được trích xuất; mỗi kỹ năng tính một lần/tin.`;
+        const renderCounts = (rows, label) => rows.length ? rows.map(row => `<div class="flex justify-between gap-3 text-xs"><span>${escapeHTML(row[label])}</span><strong class="shrink-0">${row.jobs} tin</strong></div>`).join('') : '<p class="text-xs text-slate-500">Chưa có dữ liệu.</p>';
+        document.getElementById('market-skills').innerHTML = renderCounts(analysis.top_skills, 'skill');
+        document.getElementById('market-locations').innerHTML = renderCounts(analysis.top_locations, 'province');
+        document.getElementById('market-tech-sources').innerHTML = renderCounts(analysis.tech_sources, 'source');
+        document.getElementById('market-observations').innerHTML = analysis.observations.length ? analysis.observations.map(row => `<div class="flex flex-wrap justify-between gap-2 border-b pb-2"><span>${escapeHTML(row.date)}</span><span>${row.jobs === null ? 'Snapshot chưa đủ nhóm ngành' : row.jobs + ' tin'} · ${row.comparable ? 'Cùng phương pháp' : 'Khác phạm vi / phương pháp'}</span></div>`).join('') : 'Chưa có snapshot trong phạm vi này.';
         document.getElementById('coverage-notice').textContent = 'Mẫu dữ liệu chưa đại diện toàn thị trường lao động.';
         document.getElementById('coverage-stats').innerHTML = [['Tin tuyển dụng',coverage.sample_jobs],['Doanh nghiệp',coverage.employers],['Website nguồn',coverage.source_domains],['Nhóm ngành',coverage.industry_groups_with_data + '/' + coverage.industry_groups_configured]].map(([name,value])=>`<div class="bg-slate-50 rounded-lg p-3"><div class="text-xs text-slate-500">${escapeHTML(name)}</div><div class="text-lg font-bold">${escapeHTML(String(value))}</div></div>`).join('');
         document.getElementById('coverage-details').textContent = `Nguồn lớn nhất: ${coverage.dominant_source_percent}% · Lịch sử so sánh: ${coverage.comparable_days} ngày`;
@@ -645,52 +671,53 @@
         const comparisonReady = data.stats.comparison_ready;
         document.getElementById('kpi-growth-label').textContent = comparisonReady ? 'Ngành tăng nhiều nhất' : 'Ngành nhiều tin nhất';
         document.getElementById('kpi-growth').textContent = comparisonReady ? data.stats.growth_leader : data.stats.current_leader;
-        document.getElementById('kpi-growth-note').textContent = comparisonReady ? 'So sánh 30 ngày trong mẫu' : 'Trong mẫu hiện tại';
+        document.getElementById('kpi-growth-note').textContent = comparisonReady ? periodLabel : 'Trong mẫu hiện tại';
         const securityGrowth = data.industries.find(i=>i.id==='cybersecurity')?.growth;
         document.getElementById('kpi-security').textContent = securityGrowth !== null && securityGrowth !== undefined ? data.stats.security_growth : `${data.stats.security_count} tin`;
-        document.getElementById('kpi-security-note').textContent = securityGrowth !== null && securityGrowth !== undefined ? 'So sánh 30 ngày trong mẫu' : `${data.stats.security_share}% mẫu hiện tại`;
+        document.getElementById('kpi-security-note').textContent = securityGrowth !== null && securityGrowth !== undefined ? periodLabel : `${data.stats.security_share}% mẫu hiện tại`;
         document.getElementById('kpi-remote').textContent = data.stats.remote_ratio;
         document.getElementById('kpi-decline-label').textContent = comparisonReady ? 'Ngành giảm nhiều nhất' : 'Doanh nghiệp';
         document.getElementById('kpi-decline').textContent = comparisonReady ? data.stats.decline_leader : `${data.stats.employers}`;
-        document.getElementById('kpi-decline-note').textContent = comparisonReady ? 'So sánh 30 ngày trong mẫu' : 'Trong mẫu hiện tại';
-        document.getElementById('market-history-status').textContent = comparisonReady ? 'Đang so sánh số tin trong cùng phạm vi thu thập.' : !coverage.history_supported ? 'Phạm vi này đang thống kê mẫu hiện tại; chưa lưu lịch sử so sánh riêng.' : `Có ${coverage.history_days} ngày quan sát, ${coverage.comparable_days} ngày cùng phạm vi; chưa đủ mốc so sánh 30 ngày. Các thẻ trên hiển thị mẫu hiện tại.`;
+        document.getElementById('kpi-decline-note').textContent = comparisonReady ? periodLabel : 'Trong mẫu hiện tại';
+        document.getElementById('market-history-status').textContent = comparisonReady ? `${periodLabel} (${data.baseline_date}), cùng nguồn và cách tính. Số hôm nay còn cập nhật khi crawl; đây là biến động mẫu, chưa phải tăng/giảm nhu cầu toàn thị trường.` : !coverage.history_supported ? 'Phạm vi này đang thống kê mẫu hiện tại; chưa lưu lịch sử so sánh riêng.' : `Chưa có mốc ${data.baseline_date} đủ điều kiện cho kỳ ${data.comparison_days} ngày. Hiện phân tích cơ cấu ngành, kỹ năng và địa điểm; không suy diễn tăng/giảm.`;
+        document.getElementById('market-changes').style.display = comparisonReady ? 'grid' : 'none';
         document.getElementById('source-share-list').innerHTML = data.sources_share.map(s => `<div class="flex justify-between"><span>${escapeHTML(s.source)}</span><span>${s.percent}%</span></div>`).join('');
 
         // 1. Phân loại 2 cột Tăng vs Giảm
         const hasGrowth = data.industries.some(i => i.growth !== null);
-        const upList = data.industries.filter(i => i.growth !== null && i.growth > 0);
-        const downList = data.industries.filter(i => i.growth !== null && i.growth < 0);
+        const upList = data.industries.filter(i => i.growth !== null && i.growth > 0).sort((a,b) => b.change_count-a.change_count).slice(0,5);
+        const downList = data.industries.filter(i => i.growth !== null && i.growth < 0).sort((a,b) => a.change_count-b.change_count).slice(0,5);
 
         const upContainer = document.getElementById('list-trends-up');
         upContainer.innerHTML = upList.length ? upList.map(item => `
           <div class="flex items-center justify-between text-xs py-1.5 border-b border-slate-50 last:border-0">
             <div>
               <div class="font-semibold text-slate-800">${escapeHTML(item.name)}</div>
-              <div class="text-[11px] text-slate-400 mt-0.5">Trung vị dải lương công bố: ${escapeHTML(item.avg_salary)}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${item.baseline_count} → ${item.count} tin · Trung vị lương: ${escapeHTML(item.avg_salary)}</div>
             </div>
             <div class="text-right">
               <span class="font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded text-xs">${item.growth === null ? 'Chưa đủ dữ liệu' : '+' + item.growth + '%'}</span>
             </div>
           </div>
-        `).join('') : `<p class="text-xs text-slate-500">${hasGrowth ? 'Chưa ghi nhận ngành tăng số tin.' : 'Chưa đủ dữ liệu so sánh 30 ngày.'}</p>`;
+        `).join('') : `<p class="text-xs text-slate-500">${hasGrowth ? 'Chưa ghi nhận ngành tăng số tin.' : `Chưa đủ dữ liệu so sánh ${data.comparison_days} ngày.`}</p>`;
 
         const downContainer = document.getElementById('list-trends-down');
         downContainer.innerHTML = downList.length ? downList.map(item => `
           <div class="flex items-center justify-between text-xs py-1.5 border-b border-slate-50 last:border-0">
             <div>
               <div class="font-semibold text-slate-800">${escapeHTML(item.name)}</div>
-              <div class="text-[11px] text-slate-400 mt-0.5">${escapeHTML(item.badge || 'Giảm tuyển dụng')}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${item.baseline_count} → ${item.count} tin</div>
             </div>
             <div class="text-right">
               <span class="font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded text-xs">${item.growth}%</span>
             </div>
           </div>
-        `).join('') : `<p class="text-xs text-slate-500">${hasGrowth ? 'Chưa ghi nhận ngành giảm số tin.' : 'Chưa đủ dữ liệu so sánh 30 ngày.'}</p>`;
+        `).join('') : `<p class="text-xs text-slate-500">${hasGrowth ? 'Chưa ghi nhận ngành giảm số tin.' : `Chưa đủ dữ liệu so sánh ${data.comparison_days} ngày.`}</p>`;
 
         // 2. Vẽ biểu đồ Bar ngang gọn gàng
-        const chartIndustries = data.industries.filter(i => hasGrowth ? i.growth !== null : i.count > 0);
+        const chartIndustries = data.industries.filter(i => hasGrowth ? i.growth !== null : i.count > 0).sort((a,b) => hasGrowth ? Math.abs(b.change_count)-Math.abs(a.change_count) : b.count-a.count).slice(0,12);
         document.getElementById('market-chart-title').textContent = hasGrowth ? 'Biến động số tin (%)' : 'Số tin theo ngành';
-        document.getElementById('market-chart-description').textContent = hasGrowth ? 'So sánh 30 ngày, cùng nguồn và cách tính.' : 'Số tin hiện có; chưa đủ dữ liệu so sánh.';
+        document.getElementById('market-chart-description').textContent = hasGrowth ? `${periodLabel}, cùng nguồn và cách tính. Tối đa 12 ngành biến động nhiều tin nhất.` : 'Tối đa 12 ngành nhiều tin nhất trong mẫu hiện tại.';
         if (barChartInstance) barChartInstance.destroy();
         const ctx1 = document.getElementById('marketBarChart').getContext('2d');
         barChartInstance = new Chart(ctx1, {
@@ -754,6 +781,7 @@
         });
 
       } catch (e) {
+        document.getElementById('market-history-status').textContent = 'Không tải được dữ liệu mới. Vui lòng thử lại.';
         console.error("Lỗi vẽ trang thị trường:", e);
       }
     }

@@ -4,7 +4,7 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from sqlalchemy import func, or_, select
 from .models import AuditLog, Job, Source, Trend
-from .industries import INDUSTRIES
+from .industries import INDUSTRIES, classify
 from .local_time import as_utc
 from .job_freshness import recent_jobs_clause
 from urllib.parse import urlparse
@@ -12,12 +12,9 @@ from urllib.parse import urlparse
 
 
 def industry_id(job):
-    title = (job.title + " " + job.sub_industry).casefold()
-    if job.sub_industry == "ai_training" or any(x in title for x in ("ai trainer", "gán nhãn", "rlhf", "annotation")):
+    if job.sub_industry == "ai_training":
         return "ai_training"
-    if any(x in title for x in ("cybersecurity", "information security", "pentest", "red team", "blue team", "soc analyst", "an toàn thông tin")):
-        return "cybersecurity"
-    return job.industry if job.industry in INDUSTRIES else "other"
+    return classify(job.title, job.sub_industry, fallback=job.industry)
 
 
 COMPANY_LOGOS = [
@@ -83,6 +80,7 @@ def job_dict(job):
     from .job_dates import posted_ago
     posted = posted_ago(job.published_at)
     data = {c.name: (getattr(job, c.name).isoformat() if isinstance(getattr(job, c.name), datetime) else getattr(job, c.name)) for c in Job.__table__.columns} | {"posted_ago": posted}
+    data['industry'] = industry_id(job)
     if not data.get("logo_url") or data["logo_url"] == "/static/logos/default.svg":
         data["logo_url"] = resolve_logo(job.company, job.source)
     return data
@@ -94,7 +92,7 @@ def query_jobs(db, args, admin=False):
         query = query.where(Job.is_flagged.is_(False))
     elif args.get('flagged_only') == '1':
         query = query.where(Job.is_flagged.is_(True))
-    for field in ("province", "industry", "sub_industry", "level"):
+    for field in ("province", "sub_industry", "level", "market"):
         value = args.get(field, "all")
         if value and value != "all":
             query = query.where(getattr(Job, field) == value)
@@ -106,14 +104,22 @@ def query_jobs(db, args, admin=False):
         term = f"%{q}%"
         query = query.where(or_(Job.title.ilike(term), Job.company.ilike(term), Job.description.ilike(term), Job.province.ilike(term), Job.skills.cast(__import__("sqlalchemy").String).ilike(term)))
     tag = args.get("tag", "all")
+    requested_industry = args.get('industry', 'all')
+    if requested_industry not in ('all', '') or tag == 'security':
+        # Use the same classifier as cards, snapshots and market totals, including legacy rows.
+        candidates = db.execute(query.with_only_columns(Job.id, Job.title, Job.sub_industry, Job.industry)).all()
+        matching = [row.id for row in candidates
+                    if (requested_industry in ('all', '') or industry_id(row) == requested_industry)
+                    and (tag != 'security' or industry_id(row) == 'cybersecurity')]
+        query = query.where(Job.id.in_(matching))
     if tag == "ai_trainer":
         query = query.where(or_(Job.sub_industry == "ai_training", Job.title.ilike("%AI Trainer%"), Job.title.ilike("%gán nhãn%"), Job.title.ilike("%annotation%"), Job.title.ilike("%RLHF%")))
     elif tag == "remote":
-        query = query.where(or_(Job.job_type == "remote", Job.province.ilike("%Remote%"), Job.salary_display.ilike("%$%")))
+        query = query.where(or_(Job.job_type == "remote", Job.province.ilike("%Remote%")))
     elif tag == "intern":
         query = query.where(or_(Job.level.in_(["intern", "fresher"]), Job.title.ilike("%thực tập%")))
     elif tag == "security":
-        query = query.where(or_(Job.title.ilike("%security%"), Job.title.ilike("%pentest%"), Job.title.ilike("%SOC%"), Job.title.ilike("%Red Team%"), Job.title.ilike("%Blue Team%"), Job.title.ilike("%an toàn thông tin%")))
+        pass  # Shared classification applied above; never use substring %SOC%.
     elif tag not in ("all", ""):
         query = query.where(Job.title.ilike(f"%{tag[:30]}%"))
     total = db.scalar(select(func.count()).select_from(query.subquery()))
@@ -126,9 +132,10 @@ def query_jobs(db, args, admin=False):
 def sample_signature(jobs):
     import hashlib, json
     from .source_health import source_key
-    return hashlib.sha256(json.dumps({'version':'multisector-v3-source-date-0-29-vietnam',
+    return hashlib.sha256(json.dumps({'version':'multisector-v4-unified-industry-source-date-0-29-vietnam',
         'sources':sorted({(urlparse(j.source_url).hostname or '').removeprefix('www.') for j in jobs}),
-        'quota':os.getenv('CRAWL_JOBS_PER_SOURCE','60'), 'pages':os.getenv('CRAWL_LIST_PAGES','3')},sort_keys=True).encode()).hexdigest()
+        'quota':os.getenv('CRAWL_JOBS_PER_SOURCE','60'), 'pages':os.getenv('CRAWL_LIST_PAGES','3'),
+        'employer_quota':os.getenv('CRAWL_MAX_PER_EMPLOYER','6')},sort_keys=True).encode()).hexdigest()
 
 
 def salary_midpoint(job):
@@ -137,10 +144,12 @@ def salary_midpoint(job):
     return (job.salary_min + job.salary_max) * 500_000
 
 
-def trends(db, market='vietnam'):
+def trends(db, market='vietnam', days=30):
     from statistics import median
     from urllib.parse import urlparse
     from .local_time import VN_TZ
+    if days not in (1, 7, 30):
+        raise ValueError('Chỉ hỗ trợ so sánh 1, 7 hoặc 30 ngày')
     jobs = db.scalars(select(Job).where(Job.is_active.is_(True), Job.is_flagged.is_(False), Job.is_demo.is_(False), recent_jobs_clause())).all()
     all_jobs = jobs
     jobs = [j for j in jobs if j.market == market] if market != 'all' else jobs
@@ -150,10 +159,10 @@ def trends(db, market='vietnam'):
     histories = db.scalars(select(Trend).order_by(Trend.snapshot_date.desc())).all() if market == 'vietnam' else []
     history_dates = {r.snapshot_date for r in histories}
     comparable_dates = {r.snapshot_date for r in histories if r.sample_signature == signature}
-    comparable = len(comparable_dates) >= 30 and market == 'vietnam'
+    comparable = len(comparable_dates) >= days and market == 'vietnam'
     latest = {}
     for row in histories:
-        if row.sample_signature == signature and row.snapshot_date == today - timedelta(days=30):
+        if row.sample_signature == signature and row.snapshot_date == today - timedelta(days=days):
             latest.setdefault(row.industry_id, row)
     industries = []
     for key, name in INDUSTRIES.items():
@@ -165,7 +174,9 @@ def trends(db, market='vietnam'):
                            "avg_salary": f"{salary_value:,} VNĐ/tháng (n={len(salaries)})" if salary_value else "Chưa có dữ liệu",
                            "salary_sample_size": len(salaries), "median_salary_vnd": salary_value,
                            "trend": "up" if growth is not None and growth > 0 else "down" if growth is not None and growth < 0 else "neutral",
-                           "badge": "Chưa đủ dữ liệu" if growth is None else "Dựa trên dữ liệu thu thập"})
+                           'baseline_count':row.active_jobs_count if row and comparable else None,
+                           'change_count':counts[key]-row.active_jobs_count if row and comparable else None,
+                           "badge": "Chưa đủ dữ liệu" if growth is None else "Biến động số tin trong mẫu"})
     source_types = {s.name: s.type for s in db.scalars(select(Source)).all()}
     sources = Counter(source_types.get(j.source, "job_board" if j.source in ("TopCV", "CareerViet") else "linkedin" if j.source == "LinkedIn" else "facebook_group" if "Facebook" in j.source else "career_site") for j in jobs)
     total = len(jobs)
@@ -186,7 +197,7 @@ def trends(db, market='vietnam'):
                 'unknown_industry_jobs':counts['other'],
                 'missing_industries':[name for key,name in INDUSTRIES.items() if key!='other' and not counts[key]],
                 'history_days':len(history_dates), 'comparable_days':len(comparable_dates),
-                'has_30_day_baseline':bool(latest),
+                'has_30_day_baseline':any(row.sample_signature == signature and row.snapshot_date == today - timedelta(days=30) for row in histories),
                 'history_supported':market=='vietnam',
                 'published_date_known_percent':round(100*sum(bool(j.published_at) for j in jobs)/total,1) if total else 0,
                 'verified_last_24h_percent':round(100*sum(bool(j.last_verified_at) and as_utc(j.last_verified_at) >= datetime.now(timezone.utc)-timedelta(days=1) for j in jobs)/total,1) if total else 0,
@@ -203,7 +214,27 @@ def trends(db, market='vietnam'):
     security = next(i for i in industries if i['id']=='cybersecurity')['growth']
     current_leader = max(industries, key=lambda item:item['count']) if total else None
     security_count = counts['cybersecurity']
-    return {"success": True, "period": "30_days", "updated_at": datetime.now(VN_TZ).isoformat(), 'coverage':coverage,
+    tech_sources = Counter(j.source for j in jobs if industry_id(j) in ('it','cybersecurity'))
+    skill_counts = Counter()
+    for job in jobs:
+        skill_counts.update({str(skill).strip().casefold() for skill in (job.skills or []) if str(skill).strip()})
+    observations = []
+    for date in sorted(history_dates, reverse=True)[:8]:
+        rows = [row for row in histories if row.snapshot_date == date]
+        complete = {row.industry_id for row in rows} == set(INDUSTRIES)
+        observations.append({'date':date.isoformat(),
+                             'jobs':sum(row.active_jobs_count for row in rows) if complete else None,
+                             'comparable':complete and all(row.sample_signature == signature for row in rows)})
+    return {"success": True, "period": f"{days}_days", 'comparison_days':days,
+            'baseline_date':(today-timedelta(days=days)).isoformat(),
+            'analysis':{'observations':observations,
+                        'top_skills':[{'skill':key,'jobs':count} for key,count in skill_counts.most_common(8)],
+                        'top_locations':[{'province':key,'jobs':count} for key,count in provinces.most_common(5)],
+                        'it_count':counts['it'], 'security_count':counts['cybersecurity'],
+                        'tech_sources':[{'source':key,'jobs':count} for key,count in tech_sources.most_common(8)],
+                        'skills_jobs':sum(bool(j.skills) for j in jobs),
+                        'collection_warning':'Biến động số tin còn chịu ảnh hưởng của nguồn truy cập, quota crawl và tin hết hạn.'},
+            "updated_at": datetime.now(VN_TZ).isoformat(), 'coverage':coverage,
             "stats": {"total_openings": total, 'comparison_ready':bool(known_growth),
                       'current_leader':f"{current_leader['name']} ({current_leader['count']} tin)" if current_leader else 'Chưa có tin',
                       'security_count':security_count, 'security_share':round(100*security_count/total,1) if total else 0,
