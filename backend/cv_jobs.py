@@ -1,5 +1,5 @@
 """Read the same fresh public pool without transferring benefits/full page blobs."""
-from sqlalchemy import func,select
+from sqlalchemy import String,case,cast,func,or_,select
 
 from .job_dates import posted_ago
 from .job_freshness import recent_jobs_clause
@@ -12,7 +12,10 @@ def load_cv_jobs(db):
     fields=[Job.id,Job.title,Job.company,Job.industry,Job.sub_industry,Job.logo_url,
             Job.province,Job.job_type,Job.level,Job.salary_display,Job.published_at,
             Job.source,Job.apply_url,Job.skills,Job.requirements,
-            func.substr(Job.description,1,10000).label('description')]
+            # The rubric uses structured requirements first. Transfer description
+            # only when those are absent, reducing traffic between cluster VMs.
+            case((or_(Job.requirements.is_(None),cast(Job.requirements,String).in_(['[]','null'])),
+                  func.substr(Job.description,1,10000)),else_='').label('description')]
     rows=db.execute(select(*fields).where(Job.is_active.is_(True),Job.is_flagged.is_(False),
                     Job.is_demo.is_(False),recent_jobs_clause()).order_by(Job.published_at.desc(),Job.id.desc())).mappings()
     jobs=[]

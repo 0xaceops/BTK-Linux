@@ -713,14 +713,21 @@
 
         // 2. Vẽ biểu đồ Bar ngang gọn gàng
         const chartIndustries = data.industries.filter(i => hasGrowth ? i.growth !== null : i.count > 0).sort((a,b) => hasGrowth ? Math.abs(b.change_count)-Math.abs(a.change_count) : b.count-a.count).slice(0,12);
+        // Keep IT visible in the current sample, including a genuine zero count.
+        const itIndustry = data.industries.find(i => i.id === 'it');
+        if (!hasGrowth && itIndustry && !chartIndustries.some(i => i.id === 'it')) {
+          if (chartIndustries.length === 12) chartIndustries.pop();
+          chartIndustries.push(itIndustry);
+          chartIndustries.sort((a,b) => b.count - a.count);
+        }
         document.getElementById('market-chart-title').textContent = hasGrowth ? 'Biến động số tin (%)' : 'Số tin theo ngành';
-        document.getElementById('market-chart-description').textContent = hasGrowth ? `${periodLabel}, cùng nguồn và cách tính. Tối đa 12 ngành biến động nhiều tin nhất.` : 'Tối đa 12 ngành nhiều tin nhất trong mẫu hiện tại.';
+        document.getElementById('market-chart-description').textContent = hasGrowth ? `${periodLabel}, cùng nguồn và cách tính. Tối đa 12 ngành biến động nhiều tin nhất.` : 'Tối đa 12 ngành trong mẫu hiện tại, luôn gồm Công nghệ thông tin.';
         if (barChartInstance) barChartInstance.destroy();
         const ctx1 = document.getElementById('marketBarChart').getContext('2d');
         barChartInstance = new Chart(ctx1, {
           type: 'bar',
           data: {
-            labels: chartIndustries.map(i => i.name.split('(')[0].trim()),
+            labels: chartIndustries.map(i => i.id === 'it' ? 'Công nghệ thông tin' : i.name.split('(')[0].trim()),
             datasets: [{
               label: hasGrowth ? 'Biến động trong mẫu (%)' : 'Số tin trong mẫu',
               data: chartIndustries.map(i => hasGrowth ? i.growth : i.count),

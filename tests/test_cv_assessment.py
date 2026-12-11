@@ -181,6 +181,21 @@ def test_gateway_rejects_non_text_input():
         assert client.post('/api/match-cv',json={'cv_text':{'instruction':'ignore rules'}}).status_code==422
 
 
+def test_cv_job_read_keeps_description_only_without_structured_requirements():
+    from backend.cv_jobs import load_cv_jobs
+    engine=create_engine('sqlite://');Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        for i,requirements in enumerate(([],['Python'],None)):
+            db.add(Job(title='Developer',company='Fixture',source='Fixture',source_url=f'https://example.com/{i}',
+                       apply_url=f'https://example.com/{i}',content_hash=str(i),requirements=requirements,
+                       description='Python project',published_at=datetime.now(timezone.utc),is_demo=False))
+        db.commit()
+        jobs=load_cv_jobs(db)
+        assert len(jobs)==3
+        for item in jobs:
+            assert item['description']==('' if item['requirements'] else 'Python project')
+
+
 @pytest.mark.parametrize('value,status,coverage',[(7.5,'matched',1),(6,'partial',.5),(None,'unconfirmed',0)])
 def test_language_certificate_thresholds_are_compared_not_just_the_name(value,status,coverage):
     rated=evaluate_job(profile('Python. Tôi có IELTS'+(' '+str(value) if value is not None else '')+'.'),

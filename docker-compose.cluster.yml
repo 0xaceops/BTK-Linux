@@ -5,7 +5,7 @@ services:
   gateway:
     profiles: [web, node1]
     build: .
-    command: ["sh", "-ec", "test -n \"$$ADMIN_API_KEY\"; test -n \"$$SECRET_KEY\"; python -m backend.seed; exec gunicorn -b 0.0.0.0:8888 --workers 2 --timeout 130 app:app"]
+    command: ["sh", "-ec", "test -n \"$$ADMIN_API_KEY\"; test -n \"$$SECRET_KEY\"; python -m backend.seed; exec gunicorn -b 0.0.0.0:8888 --workers 2 --threads 4 --timeout 130 app:app"]
     environment:
       DATABASE_URL: postgresql+psycopg://careerhub:${POSTGRES_PASSWORD:-}@${DATA_IP:?Set DATA_IP}:5432/careerhub
       REDIS_URL: redis://:${REDIS_PASSWORD:-}@${DATA_IP}:6379/0
