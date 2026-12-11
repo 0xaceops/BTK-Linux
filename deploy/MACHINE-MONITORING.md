@@ -58,6 +58,35 @@ sudo -u careerhub-monitor /opt/careerhub-monitor/venv/bin/python -c \
 
 Nếu kết quả `{}`, VM hiện không cung cấp cảm biến; cài `lm-sensors` không bảo đảm khắc phục được giới hạn của hypervisor. Số liệu cũ khi máy mất tín hiệu được ghi rõ là mẫu cuối.
 
+### Khi thẻ ghi “Cần cập nhật agent”
+
+Trên chính từng VM cần cập nhật (VM1/VM4 trong ảnh), dùng lại cấu hình riêng đã cài. Máy offline phải bật lên trước. Không cần tạo lại token hay gửi mật khẩu cho thành viên khác:
+
+```bash
+cd ~/BTK-Linux
+git status --short
+git pull --ff-only origin main
+sudo bash deploy/install-ubuntu-agent.sh /etc/careerhub-monitor/node.json
+sudo systemctl status careerhub-vm-agent --no-pager
+```
+
+Nếu Git có thay đổi cá nhân, giữ lại/xử lý trước khi pull. Sau 30–60 giây tải lại giám sát. Nếu đổi thành “Không có cảm biến”, agent mới đã gửi trạng thái nhưng chưa có số CPU hợp lệ.
+
+### Khi thẻ ghi “Không có cảm biến”
+
+VM2/VM3 trong ảnh đã gửi trạng thái này; không phải lỗi chưa bật chức năng. Xem cảm biến thô và bộ lọc CPU bằng đúng Python của agent:
+
+```bash
+sudo -u careerhub-monitor /opt/careerhub-monitor/venv/bin/python -c 'import sys,psutil; sys.path.insert(0,"/opt/careerhub-monitor"); from ubuntu_agent import collect_temperature; print("Sensors:",psutil.sensors_temperatures()); print("CPU:",collect_temperature())'
+systemd-detect-virt
+```
+
+Nếu cảm biến rỗng hoặc chỉ có SSD/ACPI chưa xác nhận là CPU thì chưa có nhiệt độ CPU để hiển thị. Nếu chạy Ubuntu trực tiếp trên phần cứng, kiểm tra driver cảm biến đúng loại CPU bằng công cụ của máy đó. Nếu chạy guest trên VMware/VirtualBox/KVM, cần hypervisor cung cấp cảm biến tương ứng; không có một lệnh Ubuntu đảm bảo bật được cảm biến phần cứng trong mọi VM.
+
+Nếu cần nhiệt độ máy vật lý, đo từ hệ điều hành host/BMC rồi xây nguồn số liệu riêng có nhãn “CPU host”. Nhiều VM cùng host không có nhiệt độ CPU vật lý riêng cho từng VM; không chép cùng một số vào các thẻ VM hoặc ước lượng từ % CPU.
+
+Tham khảo hành vi API cảm biến: https://psutil.io/api/#psutil.sensors_temperatures .
+
 ## Log thu thập những gì?
 
 - Journal của Docker, containerd, Tailscale, SSH, agent và hub giám sát.

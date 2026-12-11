@@ -1,58 +1,17 @@
 """Local, data-grounded CareerHub assistant. No external model or API calls."""
 import re
-import unicodedata
 from collections import Counter
+from statistics import median
 from urllib.parse import urlparse
 
 from sqlalchemy import select
 
-from .industries import INDUSTRIES, classify
+from .career_intents import REFUSAL, contains, fold as _fold, interpret
+from .career_guides import GUIDES
+from .industries import INDUSTRIES
 from .job_freshness import recent_jobs_clause
 from .models import Job
-from .services import industry_id, job_dict
-
-
-STOPWORDS = {
-    'toi', 'minh', 'ban', 'giup', 'voi', 'cho', 'mot', 'cac', 'co', 'nao', 'la',
-    'the', 'nhe', 'xin', 'hoi', 'tim', 'kiem', 'viec', 'lam', 'cong', 'ty',
-    'tuyen', 'dung', 'vi', 'tri', 'o', 'tai', 'duoc', 'khong', 'the', 'hay',
-    'muon', 'can', 'cho', 'xem', 've', 'nhu', 'the', 'tren', 'cua', 'bao',
-    'hoc', 'thi', 'phu', 'hop', 'dang', 'nganh', 'chuyen', 'tot', 'nghiep',
-}
-DOMAIN_TERMS = {
-    'careerhub', 'career', 'job', 'jobs', 'cv', 'remote', 'misa', 'linkedin', 'ai', 'hr', 'it', 'qc',
-    'topcv', 'careerviet', 'jobsgo', 'facebook', 'crawler', 'crawl', 'ai',
-    'it', 'hr', 'qc', 'soc', 'python', 'excel', 'sql', 'docker', 'tuyen',
-    'dung', 'luong', 'nganh', 'thi', 'truong', 'nguon', 'du', 'lieu',
-    'phong', 'ke', 'toan', 'ban', 'hang', 'marketing', 'logistics', 'kho',
-    'van', 'bao', 'hiem', 'ngan', 'hang', 'security', 'an', 'toan', 'thong',
-    'tin', 'ha', 'noi', 'can', 'tho', 'da', 'nang', 'hcm', 'ho', 'chi', 'minh',
-    'hai', 'phong', 'mau', 'dai', 'dien', 'tim', 'ung', 'vien', 'cong', 'viec',
-    'attt', 'cntt', 'pentest', 'infosec', 'cybersecurity',
-}
-SHORT_TERMS = {'ai', 'it', 'hr', 'qc', 'cv'}
-
-
-def _fold(value):
-    value = str(value or '').casefold().replace('đ', 'd')
-    return ''.join(char for char in unicodedata.normalize('NFD', value)
-                   if unicodedata.category(char) != 'Mn')
-
-
-def _tokens(value):
-    return {word for word in re.findall(r'[a-z0-9]+', _fold(value))
-            if (len(word) >= 3 or word in SHORT_TERMS) and word not in STOPWORDS}
-
-
-def _is_career_related(message):
-    folded = _fold(message)
-    return any(term in folded for term in (
-        'viec lam', 'tuyen dung', 'cong viec', 'careerhub', 'career hub', 'job', 'chatbot',
-        'tro ly', 'huong dan', 'cv', 'luong', 'nganh nghe', 'thi truong', 'remote', 'so khop', 'ung tuyen',
-        'nguon tin', 'du lieu', 'crawl', 'misa', 'ke toan', 'marketing', 'logistics',
-        'an toan thong tin', 'ha noi', 'ho chi minh', 'da nang', 'can tho', 'hai phong',
-        'co hoi', 'nha tuyen dung', 'phuc loi', 'kinh nghiem', 'ky nang',
-    )) or bool(_tokens(message) & DOMAIN_TERMS)
+from .services import industry_id, job_dict, salary_midpoint
 
 
 def _safe_job_url(job):
@@ -79,103 +38,112 @@ def _job_card(job):
     }
 
 
-def _search_jobs(db, message):
-    terms = _tokens(message)
-    text = _fold(message)
-    security_intent = bool(re.search(r'\b(?:security|cybersecurity|infosec|pentest|soc|attt)\b|an toan thong tin|an ninh mang|bao mat', text))
-    intended = 'cybersecurity' if security_intent else classify(message)
-    remote = bool(re.search(r'\bremote\b|tu xa', text))
-    location = next((value for pattern,value in (
-        (r'ha noi|hanoi', 'ha noi'), (r'da nang|danang', 'da nang'),
-        (r'ho chi minh|\bhcm\b|sai gon', 'ho chi minh'),
-        (r'can tho', 'can tho'), (r'hai phong', 'hai phong')) if re.search(pattern,text)), None)
-    terms -= {'noi','nang','minh','chi','sai','gon','tho','hai','phong','hanoi','danang','hcm','remote','quoc','viet','nam'}
-    if location:
-        terms -= set(location.split())
-    if not terms and intended == 'other' and not remote and not location:
-        return []
-    rows = db.scalars(select(Job).where(
+def _current_jobs(db):
+    return db.scalars(select(Job).where(
         Job.is_active.is_(True), Job.is_flagged.is_(False), Job.is_demo.is_(False),
         recent_jobs_clause(),
     ).order_by(Job.published_at.desc(), Job.id.desc())).all()
-    ranked = []
+
+
+def _select_jobs(rows, query):
+    selected = []
     for job in rows:
-        if intended != 'other' and industry_id(job) != intended:
+        if query['industries'] and industry_id(job) not in query['industries']:
             continue
-        if remote and not (job.job_type == 'remote' or 'remote' in _fold(job.province)):
+        if query['location'] and _fold(query['location']).removeprefix('tp. ') not in _fold(job.province).removeprefix('tp. '):
             continue
-        if location and location not in _fold(job.province):
+        if query['market'] and job.market != query['market']:
             continue
-        if ('viet nam' in text or 'vietnam' in text) and job.market != 'vietnam':
+        if query['remote'] and not (job.job_type == 'remote' or 'remote' in _fold(job.province)):
             continue
-        if 'quoc te' in text and job.market != 'international':
+        description = ' '.join([job.description or '', *map(str,job.requirements or [])])
+        profile = ' '.join([job.title, *map(str,job.skills or []), description])
+        # Requested skills are hard requirements, never a weak bonus from common words.
+        if any(not contains(profile, skill) for skill in query['skills']):
             continue
-        title = _fold(job.title)
-        company = _fold(job.company)
-        province = _fold(job.province)
-        skills = _fold(' '.join(str(value) for value in (job.skills or [])))
-        score = 0
-        hits = 0
-        for term in terms:
-            pattern = r'(?<!\w)' + re.escape(term) + r'(?!\w)'
-            if re.search(pattern, title):
-                score += 5
-                hits += 1
-            elif re.search(pattern, skills):
-                score += 4
-                hits += 1
-            elif re.search(pattern, company) or re.search(pattern, province):
-                score += 3
-                hits += 1
-        minimum_hits = 1 if len(terms) <= 2 else max(2, (len(terms) + 1) // 2)
-        if intended != 'other' or (not terms and (remote or location)) or (score and hits >= minimum_hits):
-            ranked.append((score, hits, job))
-    ranked.sort(key=lambda row: (row[0], row[1], row[2].published_at), reverse=True)
-    return [_job_card(job) for _, _, job in ranked[:3]]
+        if query['entry'] == 'intern' and not (job.level == 'intern' or re.search(r'thuc tap|\bintern(?:ship)?\b',_fold(job.title))):
+            continue
+        if query['entry'] == 'no_experience' and not (
+            job.level in ('intern','fresher') or re.search(r'khong (?:yeu cau|can) kinh nghiem|no experience required',_fold(description))):
+            continue
+        selected.append(job)
+    return selected
 
 
-def _market_summary(db, market='vietnam'):
-    rows = db.scalars(select(Job).where(
-        Job.is_active.is_(True), Job.is_flagged.is_(False), Job.is_demo.is_(False),
-        recent_jobs_clause(),
-    )).all()
-    rows = [job for job in rows if market == 'all' or job.market == market]
-    counts = Counter(industry_id(job) for job in rows)
-    top = [(INDUSTRIES.get(key, key), count) for key, count in counts.most_common(3) if key != 'other']
-    return len(rows), top
-
-
-def reply(db, message):
-    """Return a short response and up to three matching current job records."""
-    message = str(message or '').strip()[:500]
-    if not message:
-        return {'answer': 'Bạn có thể hỏi về việc làm, ngành nghề, địa điểm, mức lương, xu hướng thị trường hoặc cách so khớp CV.'}
-
+def _rank_jobs(rows, message, query):
+    if query['industries'] or query['skills'] or query['location'] or query['remote'] or query['entry'] or query['market']:
+        return rows
+    # No recognized occupation: match the actual role/company phrase; never a single
+    # weak word such as "phù hợp", "học" or "việc" in an unrelated job description.
     text = _fold(message)
-    if any(word in text for word in ('xin chao', 'chao ban', 'hello', 'hi ')) and len(text.split()) <= 5:
-        return {'answer': 'Chào bạn! Mình có thể giúp tìm việc trong dữ liệu CareerHub, xem thông tin thị trường hoặc hướng dẫn dùng chức năng so khớp CV.'}
-    if not _is_career_related(message):
-        return {'answer': 'Mình chỉ hỗ trợ các nội dung về việc làm, tuyển dụng, thị trường lao động và chức năng CareerHub. Bạn thử hỏi “Tìm việc kế toán ở Hà Nội” hoặc “Cách so khớp CV”.'}
+    ranked=[]
+    for job in rows:
+        title_words=[word for word in re.findall(r'\w+',_fold(job.title)) if len(word)>2]
+        hits=sum(contains(text,word) for word in title_words)
+        if title_words and hits >= max(2,(len(title_words)+1)//2):
+            ranked.append((hits,job))
+    return [job for _,job in sorted(ranked,key=lambda pair:pair[0],reverse=True)]
 
-    if 'cv' in _tokens(message) or 'so khop' in text or 'ho so' in text:
-        return {'answer': 'Để so khớp CV, mở mục “AI So khớp CV”, nhập nội dung CV hoặc tải PDF/DOCX. Hệ thống xử lý trên máy chủ nội bộ, đối chiếu với tin đang hiển thị và gợi ý kỹ năng còn thiếu. Không gửi thông tin nhạy cảm không cần thiết.'}
-    if any(term in text for term in ('chatbot', 'tro ly', 'noi bo')):
-        return {'answer': 'Trợ lý này chạy trong cụm máy chủ CareerHub, tra cứu PostgreSQL và dùng quy tắc nội bộ; hội thoại không được gửi tới API AI bên ngoài hoặc lưu lại sau khi tải lại trang. Chức năng so khớp CV dùng dịch vụ AI nội bộ riêng.'}
-    if any(term in text for term in ('xu huong', 'thi truong', 'nganh nao', 'nhu cau tuyen dung')):
-        total, top = _market_summary(db)
-        if not total:
-            return {'answer': 'Hiện chưa có tin Việt Nam đủ điều kiện trong dữ liệu 30 ngày để tóm tắt xu hướng.'}
-        leaders = ', '.join(f'{name} ({count} tin)' for name, count in top) or 'chưa đủ dữ liệu phân nhóm ngành'
-        return {'answer': f'CareerHub hiện có {total} tin Việt Nam còn hoạt động, đăng trong 30 ngày gần đây. Nhóm có nhiều tin nhất trong mẫu: {leaders}. Đây là dữ liệu thu thập từ các nguồn trực tuyến, chưa đại diện toàn thị trường.'}
-    if any(term in text for term in ('nguon tin', 'du lieu', 'crawl', 'crawler', 'cap nhat')):
-        return {'answer': 'CareerHub tổng hợp tin từ các trang tuyển dụng và trang tuyển dụng doanh nghiệp. Tin hiển thị được lọc theo ngày đăng gốc dưới 30 ngày; một số nguồn cần quyền truy cập hoặc có thể giới hạn crawler. Số liệu là mẫu đã thu thập, không đại diện toàn bộ thị trường.'}
-    if any(term in text for term in ('ung tuyen', 'nop don', 'apply', 'chi tiet')):
-        return {'answer': 'Mở thẻ việc làm để xem mô tả và yêu cầu. Nút “Ứng tuyển” hoặc “Xem bài đăng gốc” đưa bạn tới trang tuyển dụng của nguồn đăng tin.'}
-    if 'remote' in text or 'tu xa' in text:
-        jobs = _search_jobs(db, message)
-        return {'answer': 'Mình tìm các tin remote trong dữ liệu CareerHub. Phạm vi nhận hồ sơ phụ thuộc từng tin; “Remote” không đồng nghĩa doanh nghiệp tuyển ứng viên ở mọi quốc gia.', 'jobs': jobs}
 
-    jobs = _search_jobs(db, message)
-    if jobs:
-        return {'answer': f'Đây là {len(jobs)} gợi ý theo lĩnh vực hoặc từ khóa bạn hỏi, trong dữ liệu hiện có (gồm cả tin quốc tế). Chưa đủ thông tin về kinh nghiệm và kỹ năng của bạn để đánh giá mức phù hợp; hãy xem yêu cầu ở bài gốc.', 'jobs': jobs}
-    return {'answer': 'Mình chưa tìm thấy tin phù hợp trong dữ liệu hiện có. Bạn thử đổi từ khóa vị trí, kỹ năng hoặc địa điểm; tin hiển thị chỉ gồm bài đăng gốc dưới 30 ngày.'}
+def reply(db, message, context=None):
+    """Interpret career-only requests and answer from current public job records."""
+    message=str(message or '').strip()[:500]
+    text=_fold(message)
+    if not message:
+        return {'answer':'Bạn muốn tìm hiểu ngành nào, tìm việc, xem kỹ năng hay mức lương?', 'context':{}}
+    if re.fullmatch(r'(?:xin chao|chao(?: ban)?|hello|hi)[!. ]*',text):
+        return {'answer':'Chào bạn! Tôi hỗ trợ tra cứu các ngành nghề, tìm việc, xem kỹ năng và mức lương trong dữ liệu CareerHub. Bạn đang học hoặc làm ngành nào?', 'context':{}}
+    initial=interpret(message)
+    if initial['blocked']:
+        return {'answer':REFUSAL,'context':{}}
+    rows=_current_jobs(db)
+    query=interpret(message,context,locations=[job.province for job in rows if job.province])
+    if not query['allowed']:
+        return {'answer':REFUSAL,'context':{}}
+    state={key:query[key] for key in ('industries','skills','location','market','remote','entry')}
+    def response(answer, jobs=None):
+        result={'answer':answer,'context':state}
+        if jobs is not None:
+            result['jobs']=[_job_card(job) for job in jobs[:3]]
+        return result
+    if contains(text,'cv') or 'so khop' in text or 'ho so' in text:
+        return response('Mở “AI So khớp CV”, nhập nội dung CV hoặc tải PDF/DOCX để so khớp. Kết quả là độ tương đồng với tin trong kho, không phải bảo đảm được tuyển. Khi máy AI chưa sẵn sàng, hệ thống có thể dùng đối chiếu từ khóa nội bộ.')
+    if 'chatbot' in text or 'tro ly' in text:
+        return response('Tôi là trợ lý tra cứu CareerHub chạy nội bộ: tìm tin và tổng hợp kỹ năng/lương từ dữ liệu đã thu thập. Tôi hiện dùng bộ hiểu ý định và quy tắc, chưa phải mô hình hội thoại sinh văn bản. Hội thoại không được gửi đến API AI bên ngoài.')
+    if any(term in text for term in ('nguon tin','du lieu','crawl','cap nhat')) and not query['industries']:
+        return response('Tin tuyển dụng được thu thập từ các nguồn và trang doanh nghiệp. Chỉ tin công khai đang hoạt động, không bị gắn cờ và có ngày đăng gốc dưới 30 ngày được tra cứu. Nguồn lỗi hoặc cần quyền truy cập có thể làm thiếu mẫu.')
+    if any(term in text for term in ('cach ung tuyen','nop don the nao','xem chi tiet')):
+        return response('Mở một tin để xem mô tả, yêu cầu và quyền lợi. Chọn “Ứng tuyển/Xem bài đăng gốc” để nộp hồ sơ theo hướng dẫn của nguồn tuyển dụng.')
+    selected=_select_jobs(rows,query)
+    scope=', '.join(INDUSTRIES[key] for key in query['industries']) or 'các ngành'
+    scope += f" tại {query['location']}" if query['location'] else ''
+    scope += ' · '+('Việt Nam' if query['market']=='vietnam' else 'Quốc tế' if query['market']=='international' else 'cả Việt Nam và quốc tế')
+    if query['industries'] and re.search(r'la gi|ra lam gi|lam nghe gi|gioi thieu|tim hieu ve',text):
+        parts=[]
+        for key in query['industries']:
+            description,roles=GUIDES[key]
+            parts.append(f'{INDUSTRIES[key]}: {description} Vai trò thường gặp: {roles}.')
+        return response(' '.join(parts)+' Đây là thông tin định hướng chung. Bạn muốn xem tin đang tuyển, kỹ năng hay mức lương?')
+    if query['intent']=='market':
+        counts=Counter(industry_id(job) for job in selected)
+        leaders=', '.join(f'{INDUSTRIES[key]}: {count} tin' for key,count in counts.most_common(3))
+        return response(f'Mẫu hiện có về {scope}: {len(selected)} tin. '+(leaders+'. ' if leaders else '')+'Đây là cơ cấu tin đang có, chưa phải tăng/giảm theo thời gian. Mở “Xu hướng thị trường” để chọn mốc so sánh có lịch sử thật.')
+    if query['intent']=='skills':
+        counts=Counter()
+        for job in selected:
+            counts.update({str(skill).strip().casefold() for skill in (job.skills or []) if str(skill).strip()})
+        if not counts:
+            return response(f'Chưa có đủ kỹ năng được trích xuất từ tin về {scope} để kết luận nhà tuyển dụng yêu cầu gì. Bạn có thể xem yêu cầu trong bài gốc hoặc hỏi một vị trí cụ thể.',selected)
+        items='; '.join(f'{skill} ({count} tin)' for skill,count in counts.most_common(8))
+        return response(f'Trong {len(selected)} tin về {scope}, kỹ năng đã trích xuất gồm: {items}. Đây là số lần xuất hiện trong mẫu; mức ưu tiên phụ thuộc từng vị trí.',selected)
+    if query['intent']=='salary':
+        amounts=[value for job in selected if job.market=='vietnam' if (value:=salary_midpoint(job)) is not None]
+        if not amounts:
+            return response(f'Chưa có đủ dải lương tháng VND công khai từ tin Việt Nam về {scope}. Các thẻ bên dưới giữ nguyên mức lương của nguồn; không đổi USD/năm thành lương tháng hay suy mức “thỏa thuận”.',selected)
+        return response(f'Với {scope}, trung vị điểm giữa dải lương tháng VND công bố là {median(amounts)/1000000:,.1f} triệu/tháng, từ {len(amounts)} tin Việt Nam. Đây là mức chào trong mẫu, không phải lương đảm bảo hoặc thu nhập bình quân.',selected)
+    matches=_rank_jobs(selected,message,query)
+    if matches:
+        return response(f'Có {len(matches)} tin đáp ứng bộ lọc về {scope}; dưới đây là tối đa 3 tin mới nhất. Chưa đủ thông tin để đánh giá đầy đủ độ phù hợp hồ sơ; hãy xem yêu cầu ở bài gốc.'+(' Tin remote có thể giới hạn quốc gia nhận hồ sơ.' if query['remote'] else ''),matches)
+    if query['industries'] or query['skills'] or query['location'] or query['remote'] or query['entry']:
+        return response(f'Chưa tìm thấy tin đáp ứng bộ lọc về {scope} trong kho hiện tại. Điều này không có nghĩa ngành không tuyển. Bạn có thể đổi địa điểm, mức kinh nghiệm hoặc bỏ bớt kỹ năng yêu cầu.',[])
+    return response('Bạn cho biết ngành hoặc vị trí muốn tìm, kỹ năng chính và địa điểm nhé. Tôi có thể tra cứu việc làm, kỹ năng, mức lương và cơ cấu ngành từ dữ liệu CareerHub.',[])

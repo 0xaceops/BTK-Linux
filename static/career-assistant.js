@@ -9,6 +9,7 @@
   const input = root.querySelector('[data-assistant-input]');
   const send = root.querySelector('[data-assistant-send]');
   let busy = false;
+  let context = {};
 
   function setOpen(open) {
     panel.hidden = !open;
@@ -60,10 +61,11 @@
       const response = await fetch('/api/career-assistant', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({message: question})
+        body: JSON.stringify({message: question, context})
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || 'Trợ lý chưa thể trả lời lúc này.');
+      context = data.context && typeof data.context === 'object' ? data.context : {};
       addMessage(data.answer || 'Chưa có thông tin trả lời.', 'assistant', Array.isArray(data.jobs) ? data.jobs : []);
     } catch (error) {
       addMessage(error.message || 'Kết nối tới trợ lý nội bộ không thành công. Vui lòng thử lại.', 'assistant');

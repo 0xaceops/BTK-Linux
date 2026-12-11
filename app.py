@@ -435,7 +435,11 @@ def match_cv():
 
 @app.post('/api/career-assistant')
 def career_assistant():
+    if request.content_length and request.content_length > 8192:
+        return error('Yêu cầu chat vượt quá giới hạn', 413)
     data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return error('Nội dung yêu cầu chat không hợp lệ', 422)
     message = data.get('message')
     if not isinstance(message, str) or not message.strip():
         return error('Vui lòng nhập câu hỏi', 422)
@@ -454,7 +458,7 @@ def career_assistant():
             pass
     from backend.career_assistant import reply
     with Session() as db:
-        result = reply(db, message)
+        result = reply(db, message, context=data.get('context'))
     return jsonify({'success': True, **result})
 
 

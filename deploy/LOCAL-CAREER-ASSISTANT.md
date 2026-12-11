@@ -12,7 +12,13 @@ Trợ lý xuất hiện ở góc phải phía dưới trang Việc làm và Bả
 
 ## Phạm vi trả lời hiện tại
 
-Tìm việc theo từ khóa trong vị trí, kỹ năng, doanh nghiệp và địa điểm; tóm tắt số lượng/nhóm ngành Việt Nam trong mẫu 30 ngày; hướng dẫn cách dùng bộ lọc, ứng tuyển, nguồn dữ liệu và so khớp CV.
+Nhận diện tất cả 22 nhóm nghề của dự án từ tên ngành/biến thể tiếng Việt có dấu hoặc không dấu và tên tiếng Anh. Tìm theo ngành, kỹ năng, tỉnh/thành hiện có, phạm vi Việt Nam/quốc tế, remote và thực tập/chưa kinh nghiệm. Kỹ năng được hỏi là điều kiện lọc, không dùng từ chung trong mô tả để đưa việc khác ngành vào kết quả.
+
+Phân biệt câu hỏi tìm việc, yêu cầu kỹ năng, mức lương và mẫu thị trường. Câu hỏi kỹ năng trả số lần kỹ năng xuất hiện trong tin; câu hỏi lương dùng trung vị điểm giữa dải lương tháng VND của tin Việt Nam có dữ liệu, kèm cỡ mẫu. Không suy từ “thỏa thuận” hoặc USD/năm. Kết quả gợi ý chưa phải bảo đảm phù hợp hồ sơ.
+
+Hỏi tiếp như “Còn ở Đà Nẵng?” hoặc “Mức lương bao nhiêu?” giữ bộ lọc đang hỏi trong bộ nhớ trang. Tải lại trang sẽ mất ngữ cảnh; server không lưu hội thoại. Hỏi ngành mới sẽ thay ngữ cảnh. Payload `context` gửi về chỉ chứa bộ lọc hữu hạn được kiểm tra, không phải quyền truy cập dữ liệu riêng.
+
+Với tính toán/chủ đề ngoài nghề nghiệp, trợ lý trả: “Tôi được tạo ra để hỗ trợ tìm việc, tra cứu ngành nghề, kỹ năng, mức lương trong tin tuyển dụng và hướng dẫn sử dụng CareerHub. Tôi không phục vụ tính toán hay các yêu cầu ngoài phạm vi này.” Câu chưa rõ ngành/vị trí sẽ hỏi lại thay vì trả vài việc ngẫu nhiên.
 
 Đây là trợ lý tra cứu theo quy tắc và bản ghi thật, không phải mô hình ngôn ngữ sinh câu trả lời. Mô hình AI local hiện có của dự án dùng cho so khớp CV bằng embedding.
 
