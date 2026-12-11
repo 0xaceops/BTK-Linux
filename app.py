@@ -444,8 +444,9 @@ def match_cv():
             return error(str(exc))
     if not cv_text.strip():
         return error("Vui lòng tải CV PDF/DOCX hoặc nhập nội dung CV")
+    from backend.cv_jobs import load_cv_jobs
     with Session() as db:
-        jobs = [job_dict(j) for j in db.scalars(select(Job).where(Job.is_active.is_(True), Job.is_flagged.is_(False), Job.is_demo.is_(False), recent_jobs_clause()).order_by(Job.published_at.desc(),Job.id.desc())).all()]
+        jobs = load_cv_jobs(db)
     result=match(cv_text,jobs,use_embeddings=False)
     service_url = os.getenv("AI_SERVICE_URL")
     if service_url and result['candidate_job_ids']:

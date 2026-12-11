@@ -130,6 +130,11 @@ RELATED = {
 }
 PATTERNS = {label: re.compile(r'(?<!\w)(?:'+'|'.join(re.escape(fold(t)) for t in sorted({label,*aliases.split('|')},key=len,reverse=True))+r')(?!\w)')
             for label,(aliases,_) in TERMS.items()}
+ALIAS_LABELS={}
+for label,(aliases,_) in TERMS.items():
+    for alias in {fold(label),*(fold(a) for a in aliases.split('|'))}:
+        ALIAS_LABELS.setdefault(alias,set()).add(label)
+CANDIDATES=re.compile(r'(?<!\w)(?:'+'|'.join(re.escape(a) for a in sorted(ALIAS_LABELS,key=len,reverse=True))+r')(?!\w)')
 
 
 def clauses(text):
@@ -140,8 +145,10 @@ def mentions(text):
     found = {}
     for original in clauses(text):
         normalized = fold(original)
-        certificate_spans=[hit.span() for cert in CERTIFICATES for hit in PATTERNS[cert].finditer(normalized)]
+        candidates=set().union(*(ALIAS_LABELS[hit[0]] for hit in CANDIDATES.finditer(normalized)))
+        certificate_spans=[hit.span() for cert in CERTIFICATES & candidates for hit in PATTERNS[cert].finditer(normalized)]
         for label, pattern in PATTERNS.items():
+            if label not in candidates:continue
             blocked=certificate_spans if label not in CERTIFICATES else []
             if label in ('Pentest','SQL'):
                 parent={'Pentest':'Web Pentest','SQL':'SQL Server'}[label]

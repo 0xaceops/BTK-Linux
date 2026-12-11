@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app import app
 from backend.ai_engine import extract_text,match
-from backend.cv_assessment import profile,review,years,dated_experience
+from backend.cv_assessment import profile,review,years,dated_experience,evaluate_job
 from backend.cv_knowledge import mentions
 from backend.models import Base,Job
 
@@ -47,8 +47,8 @@ def test_negation_training_and_certificate_full_names_are_not_earned_skills():
 
 
 def test_related_certificate_adds_partial_support_but_never_invents_tools():
-    posting=job(title='Pentest Intern',industry='cybersecurity',skills=['Pentest','Burp Suite'])
-    r=evaluate('Tôi đã có OSCP.',[posting])
+    posting=job(title='Pentest Intern',industry='cybersecurity',skills=['Pentest','Burp Suite','Linux'])
+    r=evaluate('Tôi đã có OSCP. Linux.',[posting])
     assert criterion(r,'Pentest')['status']=='related'
     assert 0<criterion(r,'Pentest')['coverage']<1
     assert criterion(r,'Burp Suite')['status']=='unconfirmed'
@@ -112,7 +112,8 @@ def test_entry_cv_does_not_receive_a_perfect_senior_score_on_tool_names_alone():
     jobs=[job(1,title='Senior Python Developer'),job(2,title='Python Intern')]
     r=evaluate('Sinh viên công nghệ thông tin. Python SQL.',jobs)
     assert r['matched_jobs'][0]['id']==2
-    senior=next(j for j in r['matched_jobs'] if j['id']==1)
+    assert [j['id'] for j in r['matched_jobs']]==[2]
+    senior=evaluate_job(profile('Sinh viên công nghệ thông tin. Python SQL.'),jobs[0])
     assert senior['match_score']<100
     assert any(c['kind']=='seniority' and c['status']=='unconfirmed' for c in senior['criteria'])
 
@@ -182,9 +183,9 @@ def test_gateway_rejects_non_text_input():
 
 @pytest.mark.parametrize('value,status,coverage',[(7.5,'matched',1),(6,'partial',.5),(None,'unconfirmed',0)])
 def test_language_certificate_thresholds_are_compared_not_just_the_name(value,status,coverage):
-    r=evaluate('Python. Tôi có IELTS'+(' '+str(value) if value is not None else '')+'.',[
-        job(requirements=['Python. Bắt buộc IELTS 6.5.'])])
-    row=criterion(r,'IELTS')
+    rated=evaluate_job(profile('Python. Tôi có IELTS'+(' '+str(value) if value is not None else '')+'.'),
+                       job(requirements=['Python. Bắt buộc IELTS 6.5.']))
+    row=next(c for c in rated['criteria'] if c['requirement']=='IELTS')
     assert row['status']==status and row['coverage']==coverage
 
 
@@ -205,7 +206,7 @@ def test_similarity_api_is_bounded_and_never_downloads_a_model_on_bad_input():
 
 
 def test_required_qualification_outside_vocabulary_is_not_silently_ignored():
-    r=evaluate('IELTS 8.0',[job(title='Teacher',industry='education',requirements=['IELTS 7.0.','Bắt buộc tốt nghiệp đại học sư phạm.'])])
+    r=evaluate('IELTS 8.0. Giảng dạy.',[job(title='Teacher',industry='education',requirements=['Giảng dạy. IELTS 7.0.','Bắt buộc tốt nghiệp đại học sư phạm.'])])
     assert r['score']<100
     assert any(c['kind']=='context' and c['status']=='unconfirmed' for c in r['matched_jobs'][0]['criteria'])
 
@@ -214,3 +215,10 @@ def test_protected_job_requirements_are_not_scored():
     a=evaluate('Python',[job(requirements=['Python.'])])
     b=evaluate('Python',[job(requirements=['Python.','Độ tuổi từ 25 đến 35.','Giới tính nam.'])])
     assert a['score']==b['score']
+
+
+def test_extra_hobby_skill_does_not_redirect_an_explicit_career_goal():
+    jobs=[job(title='Web Pentest Intern',industry='cybersecurity',skills=['Web Pentest']),
+          job(2,title='Graphic Designer',industry='design',skills=['Photoshop'])]
+    r=evaluate('Sinh viên an toàn thông tin. Web Pentest. Kỹ năng khác: Photoshop.',jobs)
+    assert [j['id'] for j in r['matched_jobs']]==[1]

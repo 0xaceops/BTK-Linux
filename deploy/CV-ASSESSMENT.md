@@ -27,7 +27,7 @@ Phần yêu cầu công việc có cấu trúc được ưu tiên hơn tag/miêu
 
 ## Phạm vi và giới hạn
 
-Gateway đối chiếu toàn bộ tin đang hiển thị, còn trong cửa sổ ngày đăng và không bị gắn cờ/demo; bỏ giới hạn 200 tin mới nhất. Từ đó chọn tối đa 40 ứng viên tin để bổ sung so khớp ngữ nghĩa, trả tối đa 5 gợi ý đủ liên quan.
+Gateway đối chiếu toàn bộ tin đang hiển thị, còn trong cửa sổ ngày đăng và không bị gắn cờ/demo; bỏ giới hạn 200 tin mới nhất. Từ đó chọn tối đa 40 ứng viên tin để bổ sung so khớp ngữ nghĩa, trả tối đa 5 gợi ý đủ liên quan. Ngưỡng ghi nhận tối thiểu hiện là 35%; đây là ngưỡng sản phẩm, chưa được hiệu chuẩn thống kê. Khi CV nêu mục tiêu/vai trò rõ, chỉ gợi ý nhóm đó hoặc nhóm liền kề đã khai báo; không để kỹ năng sở thích chuyển gợi ý sang nghề khác. CV nêu sinh viên/fresher và chưa có thông tin kinh nghiệm phù hợp không được gợi ý tin senior/lead hoặc yêu cầu từ 3 năm chỉ nhờ tên công cụ.
 
 Danh mục hiện là bộ quy tắc hữu hạn cho nhiều nhóm nghề, không phải toàn bộ ESCO hay khả năng hiểu mọi cách diễn đạt. Thuật ngữ ngoài danh mục chỉ đối chiếu nguyên cụm và ghi rõ; không tự suy diễn kỹ năng/chứng chỉ. Yêu cầu học vấn, giấy phép hoặc nội dung chưa mô hình hóa được ghi cần đối chiếu thủ công, không âm thầm coi là đã đáp ứng. Tách phủ định và “đang học” có thể còn hạn chế với câu phức tạp, mâu thuẫn hoặc không rõ ngữ cảnh. Trích đoạn cho phép người dùng kiểm tra và sửa lại thông tin đầu vào.
 

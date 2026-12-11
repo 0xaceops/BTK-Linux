@@ -14,6 +14,11 @@ METHOD_NOTE=('Điểm phản ánh thông tin CV đáp ứng các tiêu chí nh�
 PREFERRED=re.compile(r'uu tien|loi the|khuyen khich|preferred|nice to have|desirable|\ba plus\b|optional')
 MANDATORY=re.compile(r'bat buoc|toi thieu|must have|mandatory|required|at least')
 PROTECTED=re.compile(r'gioi tinh|nam/nu|nu/nam|do tuoi|tuoi tu|hon nhan|ket hon|ngoai hinh|chieu cao|can nang|ton giao|dan toc|gender|marital|\bage\s*(?:[>=:]|\d)')
+ADJACENT={'cybersecurity':{'it'},'it':{'cybersecurity','ai_training'},'finance':{'banking_insurance'},
+          'banking_insurance':{'finance'},'design':{'marketing'},'marketing':{'design','sales'},
+          'hospitality':{'tourism','retail'},'tourism':{'hospitality'},'logistics':{'manufacturing'},
+          'manufacturing':{'engineering','logistics'},'engineering':{'manufacturing','energy'},
+          'energy':{'engineering'},'admin_hr':{'legal'},'legal':{'admin_hr'}}
 
 
 def years(text):
@@ -68,8 +73,16 @@ def profile(text):
     explicit=classify(text[:600])
     if explicit!='other':weights[explicit]+=4
     groups=[key for key,value in weights.most_common() if value>0]
+    target='other'
+    for line in clauses(text)[:6]:
+        if len(line)>180 or re.match(r'ky nang|skills|chung chi|certif|lien he|contact',fold(line)) or '@' in line:continue
+        if not re.search(r'muc tieu|ung tuyen|vi tri|career|objective|sinh vien|ky su|engineer|developer|analyst|accountant|ke toan|kiem toan|giao vien|giang vien|nurse|bac si|dieu duong|designer|nhan vien|chuyen vien|truong (?:nhom|phong)',fold(line)):continue
+        guess=classify(line)
+        if guess not in ('other','engineering'):
+            target=guess;break
     explicit_years=years(text)
     return {'mentions':extracted,'industries':groups,'years':explicit_years if explicit_years is not None else dated_experience(text),
+            'target_industry':target,
             'entry':bool(re.search(r'sinh vien|thuc tap|fresher|new graduate|student',fold(text[:1000]))),
             'text':text}
 
@@ -227,7 +240,13 @@ def evaluate_job(p,job):
         if groups:job_group=groups.most_common(1)[0][0]
     related_group=not p['industries'] or job_group in p['industries'] or job_group=='other'
     strong_matches=[item for item in assessed if item['coverage']>=.35 and TERMS.get(item['requirement'],('', ''))[1]]
-    candidate=bool(total and score>=25 and (related_group or len(strong_matches)>=2))
+    candidate=bool(total and score>=35 and (related_group or len(strong_matches)>=2))
+    if p['target_industry']!='other' and job_group!='other' and job_group not in {p['target_industry'],*ADJACENT.get(p['target_industry'],set())}:
+        candidate=False
+    if p['entry'] and (p['years'] is None or p['years']<1) and (
+        re.search(r'\bsenior\b|\blead\b|\bhead of\b|truong (?:nhom|phong|bo phan)',fold(job.get('title','')))
+        or any(c.get('years',0)>=3 for c in assessed)):
+        candidate=False
     matched=[item['requirement'] for item in assessed if item['status']=='matched' and item['kind'] not in ('experience','seniority')]
     related=[item['requirement'] for item in assessed if item['status']=='related']
     missing=[item['requirement'] for item in assessed if item['status'] in ('unconfirmed','not_claimed','in_progress','partial')]
