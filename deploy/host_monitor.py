@@ -141,15 +141,27 @@ def probe_public_web():
         return {'configured': True, 'available': False, 'http_status': None}
 
 
-def fetch_system(env):
+def fetch_internal_status(env, path, read_timeout):
     try:
-        response = requests.get(env.get('CAREERHUB_API', 'http://127.0.0.1:8888').rstrip('/') + '/api/system/status',
-                                headers={'X-Admin-Key': env['ADMIN_API_KEY']}, timeout=(2,5), allow_redirects=False)
+        response = requests.get(env.get('CAREERHUB_API', 'http://127.0.0.1:8888').rstrip('/') + path,
+                                headers={'X-Admin-Key': env['ADMIN_API_KEY']}, timeout=(2,read_timeout), allow_redirects=False)
         if response.status_code != 200:return None
         data=response.json()
         return data if isinstance(data,dict) else None
     except (requests.RequestException, KeyError, ValueError):
         return None
+
+
+def fetch_system(env):
+    # Full statistics query the remote database; a healthy VPN request may take
+    # longer than five seconds. Keep it bounded without blocking VM navigation.
+    return fetch_internal_status(env, '/api/system/status', 15)
+
+
+def fetch_nodes(env):
+    # VM menus only need agent samples from Redis, not SQL recruitment counts.
+    data = fetch_internal_status(env, '/api/system/nodes', 5)
+    return data if data is not None and isinstance(data.get('nodes'), list) else None
 
 
 def fetch_crawl(env):
@@ -282,7 +294,7 @@ def main(once=False):
         bot = MonitorBot(SETTINGS, BOT_STATE, CHANNEL, METRICS / 'host.json',
                          lambda: fetch_crawl(private_env()), public_url,
                          log_loader=lambda params: fetch_machine_logs(private_env(), params),
-                         system_loader=lambda: fetch_system(private_env()))
+                         system_loader=lambda: fetch_nodes(private_env()))
         threading.Thread(target=bot.run, daemon=True, name='telegram-menu').start()
         threading.Thread(target=forward_machine_logs, args=(log_forwarder,), daemon=True, name='telegram-machine-logs').start()
     while True:

@@ -6,7 +6,7 @@ import pytest
 
 from backend.monitor_bot import MonitorBot,save_json
 from backend.telegram_resources import clip
-from deploy.host_monitor import fetch_system
+from deploy.host_monitor import fetch_system, fetch_nodes
 
 
 def callback(user,data):
@@ -138,14 +138,27 @@ def test_picker_pages_and_utf16_limits(bot):
     assert len(clip('😀'*5000).encode('utf-16-le'))//2<=3800
 
 
-def test_internal_api_loader_keeps_key_local_and_rejects_redirects():
+@pytest.mark.parametrize('loader,path,read_timeout',[
+    (fetch_system,'/api/system/status',15),
+    (fetch_nodes,'/api/system/nodes',5),
+])
+def test_internal_api_loader_keeps_key_local_and_rejects_redirects(loader,path,read_timeout):
     with patch('deploy.host_monitor.requests.get') as get:
         get.return_value.status_code=200;get.return_value.json.return_value={'nodes':[]}
-        assert fetch_system({'ADMIN_API_KEY':'fixture-key'})=={'nodes':[]}
+        assert loader({'ADMIN_API_KEY':'fixture-key'})=={'nodes':[]}
+        assert get.call_args.args[0]=='http://127.0.0.1:8888'+path
+        assert get.call_args.kwargs['headers']=={'X-Admin-Key':'fixture-key'}
         assert get.call_args.kwargs['allow_redirects'] is False
-        assert get.call_args.kwargs['timeout']==(2,5)
+        assert get.call_args.kwargs['timeout']==(2,read_timeout)
         get.return_value.status_code=302
-        assert fetch_system({'ADMIN_API_KEY':'fixture-key'}) is None
+        assert loader({'ADMIN_API_KEY':'fixture-key'}) is None
+
+
+@pytest.mark.parametrize('payload',[{}, {'nodes':None}, {'nodes':{}}, []])
+def test_node_loader_rejects_incomplete_or_invalid_samples(payload):
+    with patch('deploy.host_monitor.requests.get') as get:
+        get.return_value.status_code=200;get.return_value.json.return_value=payload
+        assert fetch_nodes({'ADMIN_API_KEY':'fixture-key'}) is None
 
 
 def test_actual_generated_root_buttons_route_to_their_own_panels(bot):

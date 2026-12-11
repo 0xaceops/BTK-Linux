@@ -37,6 +37,8 @@ Có thể dùng `/cpu`, `/ram`, `/disks`, `/services`, `/crawl`, `/nodes`, `/log
 
 Agent Ubuntu thường gửi khoảng 15 giây/lần. Bấm menu đọc Redis qua API ngay, nhưng không ép agent đo lại hay thực hiện lệnh trên VM. Bot ghi giờ đo của agent, giờ Web nhận và giờ API được kiểm tra. Docker có chu kỳ thu riêng; mẫu Docker cũ được báo rõ. Không dùng số CPU/RAM của hub để thay máy chưa kết nối. Nhiệt độ CPU Windows xem riêng trên Web.
 
+Menu máy dùng API riêng `/api/system/nodes`, tránh phải chờ thống kê tuyển dụng trong PostgreSQL. Thống kê đầy đủ và tiến độ crawl vẫn dùng `/api/system/status`, chờ đọc tối đa 15 giây để phù hợp khi Database ở VM khác qua VPN. Cả hai API đều cần khóa admin và không chuyển tiếp khóa qua redirect.
+
 Tiến độ crawler thay đổi theo lúc worker ghi nhận từng nguồn. Nếu API trả trạng thái running nhưng thời gian cập nhật cũ quá 3 phút, bot nhắc có thể nguồn đang đọc lâu hoặc worker gián đoạn; không tự kết luận đã crawl xong. API không truy cập được sẽ báo lỗi, không dùng lời chào hoặc tiến độ cũ làm kết quả mới.
 
 Kiểm tra trên VM1 nếu bot không phản hồi/không đọc được API:
