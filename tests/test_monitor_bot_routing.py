@@ -154,7 +154,7 @@ def test_actual_generated_root_buttons_route_to_their_own_panels(bot):
               'view:disks':'Ổ đĩa · Chọn máy','view:temperature':'Nhiệt độ CPU · Chọn máy',
               'view:services':'Dịch vụ Docker · Chọn máy','view:crawl':'Đang crawl',
               'view:nodes':'Tổng quan · Chọn máy','view:machine_logs':'Log từng máy Ubuntu',
-              'view:alerts':'Cảnh báo tài nguyên khi khẩn cấp','view:channel':'Kênh thông báo riêng'}
+              'view:alerts':'Cảnh báo tài nguyên Ubuntu','view:channel':'Kênh thông báo riêng'}
     buttons=[button for row in menu.keyboard(11)['inline_keyboard'] for button in row if button.get('callback_data')]
     assert {button['callback_data'] for button in buttons}==set(expected)
     for button in buttons:

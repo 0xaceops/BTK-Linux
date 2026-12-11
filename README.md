@@ -14,6 +14,8 @@ Hướng dẫn mới: [Cập nhật nguồn quốc tế, cài bot Ubuntu và ki�
 
 [Menu Telegram: chọn CPU/RAM/ổ đĩa rồi chọn máy, xem tiến độ trực tiếp](deploy/TELEGRAM-MENU.md).
 
+[Cảnh báo tài nguyên tự động: WARN sớm và CRITICAL theo từng VM Ubuntu](deploy/RESOURCE-ALERTS.md).
+
 Hệ thống thu thập tin tuyển dụng, phân tích mẫu thị trường và so khớp CV bằng AI chạy local.
 
 **Quản trị theo từng trang:** `/admin` hiển thị tổng quan; nguồn tuyển dụng, tin tức, giám sát, kiểm duyệt, nhập tin, nhật ký và thông báo có trang riêng. Xem [đường dẫn và cách cập nhật VM1](deploy/ADMIN-PAGES.md).
@@ -138,7 +140,7 @@ python -m pip install -r deploy/requirements-monitor.txt
 
 Tạo bot riêng bằng /newbot trong https://t.me/BotFather. Script cấu hình hỏi token bằng getpass (ẩn ký tự), in link ghép nối có mã dùng một lần. Mở link trên điện thoại, bấm Start rồi nhấn Enter ở PowerShell. Script kiểm tra đúng tin /start chứa mã này trong cuộc trò chuyện riêng rồi gửi tin xác nhận; chỉ lưu khi gửi thành công. Bot dành riêng cho giám sát không được có webhook hoặc tiến trình getUpdates khác (khác với bot nhận CV). Không dán token vào chat, URL trình duyệt hoặc log. Cấu hình nằm ở runtime/telegram-monitor.json, ngoài mount vào web và ngoài bản build. Muốn tắt thông báo, đổi tên tệp này; muốn ngừng đo, chạy deploy/Stop-Monitor.ps1. Start-Public.ps1 cũng khởi động bộ giám sát nếu chưa chạy.
 
-Cảnh báo tự động chỉ dành cho khẩn cấp: CPU từ 95% kéo dài 5 phút; RAM từ 95% hoặc sẵn dùng dưới 500 MiB kéo dài 2 phút; ổ dùng từ 98% hoặc còn dưới 2 GiB kéo dài 1 phút; Docker/API/container thiếu, dừng hoặc unhealthy kéo dài 1 phút. Mỗi sự cố chỉ gửi một lần, không nhắc định kỳ hoặc gửi tin phục hồi; phục hồi rồi tái diễn mới báo lại. Gửi thất bại sẽ thử lại, chỉ đánh dấu đã gửi khi Telegram xác nhận. Không gửi tiến độ crawl, báo cáo 6 giờ hay lỗi nguồn thông thường. Redis giữ trạng thái chu kỳ trong 7 ngày; số lượt đồng bộ có thể gồm tin được cập nhật, không mặc định là số tin mới.
+Cảnh báo tài nguyên Ubuntu gồm WARN sớm và CRITICAL: CPU 85%/95%; RAM 85% hoặc dưới 1 GiB / 95% hoặc dưới 500 MiB; ổ đĩa 90% hoặc dưới 5 GiB / 98% hoặc dưới 2 GiB. Ngưỡng GiB cho ổ đĩa chỉ áp dụng phân vùng từ 10 GiB; các mức cần kéo dài theo [bảng thời gian và cách triển khai](deploy/RESOURCE-ALERTS.md). Một sự cố báo một lần/mức, tăng lên CRITICAL sẽ báo thêm; không nhắc định kỳ hay tự gửi tin phục hồi. Gửi thất bại giữ chờ thử lại, chỉ xác nhận khi Telegram nhận thành công. Không tự gửi tiến độ crawl, báo cáo 6 giờ hay lỗi nguồn thông thường.
 
 Bot /start, /status hoặc /help mở inline menu: CPU & RAM, Ổ đĩa, Tiến độ crawl, Dịch vụ, Chính sách khẩn cấp và website. Mỗi nút lấy số liệu mới; cập nhật ngay trong tin menu, không tạo chuỗi tin khi bấm xem. Snapshot cũ hơn 90 giây được ghi rõ. Polling chạy ở luồng riêng để nút phản hồi trong khi vẫn đo tài nguyên mỗi 15 giây. Không gắn chức năng thay đổi dịch vụ/crawl vào menu cho thành viên.
 

@@ -18,7 +18,8 @@ sys.path.insert(0, str(ROOT))
 from backend.monitor_alerts import AlertTracker
 from backend.monitor_bot import MonitorBot, telegram_request
 from backend.telegram_machine_logs import MachineLogForwarder
-from backend.vm_monitoring import vm_alert_conditions
+from backend.vm_monitoring import vm_alert_rules
+from backend.resource_alerts import POLICY_SUMMARY, alert_batches
 
 RUNTIME = ROOT / 'runtime'
 METRICS = RUNTIME / 'monitoring'
@@ -264,7 +265,7 @@ def save_telegram_config():
 
 def main(once=False):
     saved = read_json(STATE)
-    tracker = AlertTracker(saved.get('critical_alerts', saved.get('alerts')), consecutive=1, cooldown=None)
+    tracker = AlertTracker(saved.get('critical_alerts', saved.get('alerts')), consecutive=1, cooldown=None, max_gap=90)
     delivery = saved.get('delivery', {})
     last_target = saved.get('alert_target') or read_json(CHANNEL).get('chat_id') or read_json(SETTINGS).get('chat_id')
     log_forwarder = MachineLogForwarder(LOG_STATE,
@@ -300,7 +301,8 @@ def main(once=False):
                 tracker.records.clear()
                 last_target = target
             conditions = alert_conditions(snapshot, crawl, tracker.records)
-            vm_conditions = vm_alert_conditions(snapshot['nodes'])
+            vm_rules = vm_alert_rules(snapshot['nodes'])
+            vm_conditions = {key:value['message'] if value else None for key,value in vm_rules.items()}
             # Preserve prior node overload state when its current sample is stale.
             for key in list(conditions):
                 if key.startswith('VM ') and key not in vm_conditions:
@@ -310,17 +312,20 @@ def main(once=False):
                         tracker.records[key].pop('first_seen', None)
             conditions.update(vm_conditions)
             tracker.sustain_seconds = {key: 0 if key.endswith('mất tín hiệu') else 300 if key == 'CPU' or key.endswith(' · CPU') else 120 if key == 'RAM' or key.endswith(' · RAM') else 60 for key in conditions}
+            tracker.sustain_seconds.update({key:value['seconds'] for key,value in vm_rules.items() if value})
+            tracker.severity={key:value['level'] for key,value in vm_rules.items() if value}
             events = tracker.evaluate(conditions, time.time())
             # Recoveries only reset incident state; they are not emergencies.
             tracker.acknowledge([e for e in events if e['recovery']], time.time())
             urgent = [e for e in events if not e['recovery']]
             if urgent and configured:
-                messages = '\n'.join('🚨 ' + e['message'] for e in urgent)
-                delivered = send_telegram(settings, 'A6 CareerHub — KHẨN CẤP\n' + messages + '\n\nMỗi sự cố chỉ báo một lần. Mở bot /start để xem chi tiết.', target)
-                delivery = {'last_attempt_at': utcnow(), 'success': delivered,
-                            'last_success_at': utcnow() if delivered else delivery.get('last_success_at')}
-                if delivered:
-                    tracker.acknowledge(urgent, time.time())
+                for index,(message,batch) in enumerate(alert_batches(urgent)):
+                    if index>=4:break  # Pending events remain unacknowledged for the next loop.
+                    delivered = send_telegram(settings,message,target)
+                    delivery = {'last_attempt_at':utcnow(),'success':delivered,
+                                'last_success_at':utcnow() if delivered else delivery.get('last_success_at')}
+                    if delivered:tracker.acknowledge(batch,time.time())
+                    else:break
             bot_status = read_json(BOT_STATE)
             logs_enabled = str(env.get('TELEGRAM_MACHINE_LOGS', '1')).lower() in ('1', 'true', 'yes')
             snapshot['telegram'] = {'configured': configured, 'policy': 'emergency_only',
@@ -329,6 +334,7 @@ def main(once=False):
                                     'machine_logs_delivery': log_forwarder.status(),
                                     'menu_status': bot_status.get('poll_status', 'starting'),
                                     'channel_connected': bool(channel.get('chat_id')), 'channel_title': channel.get('title'), **delivery}
+            snapshot['telegram']['resource_policy']=POLICY_SUMMARY
             snapshot['alerts'] = [{'key': key, 'message': value} for key, value in conditions.items() if value]
             atomic_json(METRICS / 'host.json', snapshot)
             atomic_json(STATE, {'critical_alerts': tracker.records, 'delivery': delivery, 'alert_target': target})

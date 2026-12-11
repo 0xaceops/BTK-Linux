@@ -97,6 +97,7 @@
     }
     if (page === 'notifications') {
       const t = host.telegram || {};
+      text('telegram-resource-policy', t.resource_policy || 'Hub chưa gửi chính sách hiện tại. Cập nhật hub rồi xem Chính sách khẩn cấp trong bot.');
       text('telegram-status', !host.sampled_at ? 'Chưa nhận trạng thái từ máy giám sát.' : !t.configured ? 'Chưa cấu hình Telegram trên máy giám sát.' : t.channel_connected ? 'Đã kết nối kênh: ' + (t.channel_title || 'Kênh riêng') : 'Đã cấu hình bot · chưa kết nối kênh riêng.');
       if (host.stale) text('telegram-status', el('telegram-status').textContent + ' Trạng thái đã cũ; kiểm tra dịch vụ giám sát.');
       text('telegram-log-policy', t.machine_logs_enabled === undefined ? 'Cập nhật hub giám sát để gửi và xem log máy trong bot.' : t.machine_logs_enabled ? 'Log INFO/WARN gửi theo đợt; ERROR được ưu tiên. Mở Log từng máy trong bot để lọc và xem lại.' : 'Tự gửi log máy đang tắt. Vẫn xem log theo menu trong bot; cảnh báo tài nguyên gửi khi khẩn cấp.');

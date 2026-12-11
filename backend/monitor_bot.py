@@ -7,6 +7,7 @@ from pathlib import Path
 
 import requests
 from .telegram_resources import SECTIONS, format_node, clip, clock
+from .resource_alerts import POLICY_SUMMARY
 
 
 def telegram_request(settings, method, payload=None, timeout=12):
@@ -40,16 +41,12 @@ def save_json(path, data):
             time.sleep(.1)
 
 
-POLICY_TEXT = ('Cảnh báo tài nguyên khi khẩn cấp:\n'
-               '• CPU ≥ 95% liên tục 5 phút.\n'
-               '• RAM ≥ 95% hoặc còn dưới 500 MiB liên tục 2 phút.\n'
-               '• Ổ đĩa ≥ 98%, hoặc phân vùng từ 10 GiB còn dưới 2 GiB, liên tục 1 phút.\n'
-               '• Docker/API/dịch vụ dừng, unhealthy hoặc web công khai không truy cập được liên tục 1 phút.\n\n'
-               'Mỗi sự cố gửi một lần, không nhắc lại định kỳ. Sự cố phục hồi rồi tái diễn mới báo lại. '
-               'Không tự gửi tiến độ crawl hay tin phục hồi. '
-               'Máy Ubuntu mất tín hiệu từ 3 phút sẽ báo riêng theo tên máy. Ngưỡng CPU/RAM/ổ đĩa áp dụng cho máy Ubuntu đã kết nối; tài nguyên Windows đang thử nghiệm không gửi cảnh báo dung lượng vào kênh.\n\n'
-               'Log máy: ERROR ưu tiên gửi ở vòng kiểm tra kế tiếp; INFO/WARN gộp khoảng mỗi phút theo máy, gửi không rung/chuông. '
-               'Khi nhiều log hoặc mạng chậm, các đợt còn lại tiếp tục từ mốc đã lưu. Chọn Log từng máy để xem ngay.')
+POLICY_TEXT = ('Cảnh báo tài nguyên Ubuntu:\n'+POLICY_SUMMARY+'\n\n'
+               'Máy Ubuntu mất tín hiệu từ 3 phút sẽ báo riêng theo tên máy. '
+               'API hoặc web công khai lỗi kéo dài 1 phút sẽ báo khẩn cấp. '
+               'Tài nguyên máy Windows thử nghiệm không gửi cảnh báo dung lượng vào kênh.\n\n'
+               'Log máy: ERROR ưu tiên gửi ở vòng kiểm tra kế tiếp; INFO/WARN gộp theo đợt. '
+               'Chọn Log từng máy để xem khi cần. Tiến độ crawl xem qua menu.')
 
 
 class MonitorBot:

@@ -180,21 +180,29 @@ def list_nodes(cache):
 
 
 def vm_alert_conditions(nodes):
+    return {key:value['message'] if value else None for key,value in vm_alert_rules(nodes).items()}
+
+
+def vm_alert_rules(nodes):
+    from .resource_alerts import rule,cpu_rule,ram_rule,disk_rule
     conditions = {}
     if any(node['enabled'] and node['status'] == 'monitor_unavailable' for node in nodes):
-        conditions['Kho số liệu VM'] = 'Không đọc được kho số liệu của các máy Ubuntu; kiểm tra Redis hoặc kết nối của gateway.'
+        conditions['Kho số liệu VM'] = rule('Không đọc được kho số liệu của các máy Ubuntu; kiểm tra Redis hoặc kết nối của gateway.')
     for node in nodes:
         if not node['enabled'] or node['status'] in ('awaiting', 'disabled', 'monitor_unavailable'):
             continue
         label = f"VM {node['id']} ({node['name'] or node['role']})"
-        conditions[label + ' · mất tín hiệu'] = f"{label}: không nhận số liệu ít nhất 3 phút. Kiểm tra máy ảo, mạng và agent." if node['status'] == 'offline' else None
+        if node['status']=='offline':
+            conditions[label+' · mất tín hiệu']=rule(f'{label}: không nhận số liệu ít nhất 3 phút. Kiểm tra máy ảo, mạng và agent.',seconds=0)
+        elif node['status']=='online':
+            conditions[label+' · mất tín hiệu']=None
         # Old measurements cannot prove ongoing overload or recovery.
         if node['status'] != 'online':
             continue
         data = node['metrics']
-        conditions[label + ' · CPU'] = f"{label}: CPU {data['cpu_percent']}% liên tục 5 phút." if data['cpu_percent'] >= 95 else None
+        conditions[label + ' · CPU'] = cpu_rule(label,data)
         ram = data['ram']
-        conditions[label + ' · RAM'] = f"{label}: RAM dùng {ram['used_percent']}%, còn {ram['available']/2**30:.2f} GiB liên tục 2 phút." if ram['used_percent'] >= 95 or ram['available'] < 500 * 2**20 else None
+        conditions[label + ' · RAM'] = ram_rule(label,ram)
         for disk in data['disks']:
-            conditions[label + ' · ổ ' + disk['drive']] = f"{label}: ổ {disk['drive']} còn {disk['free']/2**30:.2f} GiB, dùng {disk['used_percent']}% liên tục 1 phút." if disk['used_percent'] >= 98 or (disk['total'] >= 10 * 2**30 and disk['free'] < 2 * 2**30) else None
+            conditions[label + ' · ổ ' + disk['drive']] = disk_rule(label,disk)
     return conditions
