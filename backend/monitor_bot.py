@@ -405,6 +405,21 @@ class MonitorBot:
             save_json(self.state_path, self.state)
             return self.send_panel(user_id, user_id, 'channel')
 
+    def process_updates(self, updates):
+        for update in updates:
+            update_id = update.get('update_id')
+            if not isinstance(update_id, int) or isinstance(update_id, bool):
+                continue
+            if update_id < self.state.get('offset', 0):
+                continue
+            # Claim durably BEFORE sending anything. A successful Telegram reply
+            # cannot be rolled back if a later disk write fails. Retrying that
+            # update would flood the chat while the disk remains full.
+            checkpoint = dict(self.state, offset=update_id + 1)
+            save_json(self.state_path, checkpoint)
+            self.state = checkpoint
+            self.handle(update)
+
     def run(self, stop=None):
         setup = False
         while stop is None or not stop.is_set():
@@ -435,12 +450,10 @@ class MonitorBot:
                 self.state['poll_status'] = 'ready'
                 self.state.pop('poll_error_code',None)
                 self.state['last_poll_at'] = datetime.now(timezone.utc).isoformat()
-                for update in result.get('result', []):
-                    self.handle(update)
-                    self.state['offset'] = update['update_id'] + 1
-                    save_json(self.state_path, self.state)
+                self.process_updates(result.get('result', []))
                 save_json(self.state_path, self.state)
             except Exception as exc:
                 # Never print exception text or a token-bearing request URL.
-                print(type(exc).__name__, 'menu update failed (credentials hidden)', flush=True)
+                error = f' errno={exc.errno}' if isinstance(exc, OSError) and exc.errno is not None else ''
+                print(type(exc).__name__ + error, 'menu update failed (credentials hidden)', flush=True)
                 time.sleep(5)
