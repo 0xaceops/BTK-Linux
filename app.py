@@ -420,6 +420,31 @@ def match_cv():
         return error(str(exc))
 
 
+@app.post('/api/career-assistant')
+def career_assistant():
+    data = request.get_json(silent=True) or {}
+    message = data.get('message')
+    if not isinstance(message, str) or not message.strip():
+        return error('Vui lòng nhập câu hỏi', 422)
+    if len(message) > 500:
+        return error('Câu hỏi tối đa 500 ký tự', 422)
+    if cache is not None:
+        try:
+            bucket = int(time.time() // 60)
+            key = f"career-assistant:{request.remote_addr}:{bucket}"
+            count = cache.incr(key)
+            if count == 1:
+                cache.expire(key, 90)
+            if count > 12:
+                return error('Bạn gửi hơi nhanh. Vui lòng thử lại sau một phút.', 429)
+        except redis.RedisError:
+            pass
+    from backend.career_assistant import reply
+    with Session() as db:
+        result = reply(db, message)
+    return jsonify({'success': True, **result})
+
+
 @app.route("/api/sources", methods=["GET", "POST"])
 def sources():
     denied = require_admin()

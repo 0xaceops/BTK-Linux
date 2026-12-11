@@ -6,6 +6,8 @@ Hướng dẫn mới: [Cập nhật nguồn quốc tế, cài bot Ubuntu và ki�
 
 [Gửi log INFO/WARN/ERROR về Telegram và mở log từng máy từ Web](deploy/TELEGRAM-MACHINE-LOGS.md).
 
+[Trợ lý việc làm nội bộ ở góc trang, không gọi AI cloud](deploy/LOCAL-CAREER-ASSISTANT.md).
+
 Hệ thống thu thập tin tuyển dụng, phân tích mẫu thị trường và so khớp CV bằng AI chạy local.
 
 **Quản trị theo từng trang:** `/admin` hiển thị tổng quan; nguồn tuyển dụng, tin tức, giám sát, kiểm duyệt, nhập tin, nhật ký và thông báo có trang riêng. Xem [đường dẫn và cách cập nhật VM1](deploy/ADMIN-PAGES.md).

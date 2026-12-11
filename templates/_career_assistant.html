@@ -1,0 +1,25 @@
+<div class="career-assistant" data-career-assistant>
+  <section id="career-assistant-panel" class="career-assistant-panel" data-assistant-panel role="dialog" aria-modal="false" aria-label="Trợ lý việc làm A6" hidden>
+    <header class="career-assistant-header">
+      <div class="career-assistant-avatar" aria-hidden="true">A6</div>
+      <div class="career-assistant-heading"><strong>Trợ lý việc làm A6</strong><small>Dữ liệu nội bộ · không gửi hội thoại ra ngoài</small></div>
+      <button class="career-assistant-close" type="button" data-assistant-close aria-label="Đóng trợ lý">×</button>
+    </header>
+    <div class="career-assistant-messages" data-assistant-messages aria-live="polite" aria-relevant="additions"></div>
+    <div class="career-assistant-prompts" data-assistant-prompts>
+      <button type="button" data-assistant-prompt="Tìm việc kế toán ở Hà Nội">Việc kế toán Hà Nội</button>
+      <button type="button" data-assistant-prompt="Tóm tắt xu hướng thị trường">Xu hướng thị trường</button>
+      <button type="button" data-assistant-prompt="Cách so khớp CV">Cách so khớp CV</button>
+    </div>
+    <form class="career-assistant-form" data-assistant-form>
+      <label class="career-assistant-sr-only" for="career-assistant-input">Câu hỏi của bạn</label>
+      <textarea id="career-assistant-input" data-assistant-input rows="1" maxlength="500" placeholder="Hỏi về việc làm, ngành nghề, CV…"></textarea>
+      <button type="submit" data-assistant-send aria-label="Gửi câu hỏi">Gửi</button>
+    </form>
+    <p class="career-assistant-note">Trả lời theo tin tuyển dụng đang có; hãy kiểm tra điều kiện ở bài gốc.</p>
+  </section>
+  <button class="career-assistant-launcher" type="button" data-assistant-toggle aria-expanded="false" aria-controls="career-assistant-panel" aria-label="Mở trợ lý việc làm">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.75A2.75 2.75 0 0 1 6.75 3h10.5A2.75 2.75 0 0 1 20 5.75v7A2.75 2.75 0 0 1 17.25 15.5H11l-4.5 4v-4.08a2.76 2.76 0 0 1-2.5-2.67z"/><path d="M8 8h8M8 11.5h5"/></svg>
+    <span>Hỏi CareerHub</span>
+  </button>
+</div>
