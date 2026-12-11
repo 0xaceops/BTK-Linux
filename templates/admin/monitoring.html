@@ -1,6 +1,7 @@
 {% extends 'admin/base.html' %}
 {% block scripts %}<script src="{{ url_for('static', filename='vm-docker.js') }}" defer></script>{% endblock %}
 {% block content %}
+<section class="panel" id="windows-host-monitor"><div class="panel-heading"><h2>CPU máy thật Windows</h2></div><div class="panel-body"><p class="muted small">Đo từ cảm biến CPU máy thật. Các VM cùng máy thật dùng chung nhiệt độ vật lý; CPU/RAM Ubuntu được theo dõi riêng bên dưới.</p><div id="windows-host-cards" class="card-grid"><p class="empty">Đang tải máy thật đã đăng ký…</p></div></div></section>
 <section class="panel" id="vm-monitor"><div class="panel-heading"><h2>Máy Ubuntu</h2><div class="actions"><span id="monitor-updated" class="muted small" role="status">Đang tải số liệu…</span><a id="telegram-machine-logs" class="button" hidden target="_blank" rel="noopener noreferrer">Log từng máy trong bot ↗</a></div></div><div class="panel-body"><div id="vm-cards" class="card-grid"><p class="empty">Đang tải danh sách máy…</p></div></div></section>
 <details class="panel" id="system-monitor"><summary class="panel-heading"><span id="local-machine-title">Máy giám sát trung tâm</span><span class="muted small">Xem riêng</span></summary><div class="panel-body"><p class="muted small">Số liệu máy trung tâm được tách khỏi các VM của nhóm.</p><div id="monitor-cards" class="metric-grid"></div><p id="monitor-alerts" class="muted small"></p><div id="docker-services" class="card-grid"></div></div></details>
 {% endblock %}

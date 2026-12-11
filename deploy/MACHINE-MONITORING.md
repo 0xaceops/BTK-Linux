@@ -85,6 +85,8 @@ Nếu cảm biến rỗng hoặc chỉ có SSD/ACPI chưa xác nhận là CPU th
 
 Nếu cần nhiệt độ máy vật lý, đo từ hệ điều hành host/BMC rồi xây nguồn số liệu riêng có nhãn “CPU host”. Nhiều VM cùng host không có nhiệt độ CPU vật lý riêng cho từng VM; không chép cùng một số vào các thẻ VM hoặc ước lượng từ % CPU.
 
+Đã có agent riêng cho host Windows và khu vực riêng trên Web: [cài LibreHardwareMonitor, cấp khóa cho từng thành viên và chạy agent](WINDOWS-HOST-TEMPERATURE.md). Số host không trộn vào nhóm VM Ubuntu.
+
 Tham khảo hành vi API cảm biến: https://psutil.io/api/#psutil.sensors_temperatures .
 
 ## Log thu thập những gì?

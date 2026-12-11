@@ -39,7 +39,8 @@ def rate_limit():
         return None
     bucket = int(time.time() // 60)
     key = f"rate:{request.remote_addr}:{bucket}"
-    if request.path.startswith('/api/system/nodes/') and request.path.endswith(('/metrics', '/events')):
+    if ((request.path.startswith('/api/system/nodes/') and request.path.endswith(('/metrics', '/events')))
+            or (request.path.startswith('/api/system/windows-hosts/') and request.path.endswith('/temperature'))):
         key = f"rate:agent:{request.remote_addr}:{request.path}:{bucket}"
     try:
         count = cache.incr(key)
@@ -72,7 +73,7 @@ ADMIN_PAGES = {
     'overview': ('/admin', 'Tổng quan', 'Tình trạng dữ liệu và các việc cần theo dõi.'),
     'sources': ('/admin/sources', 'Nguồn tuyển dụng', 'Thu thập và kiểm tra kết quả từng nguồn.'),
     'news': ('/admin/news', 'Tin tức', 'Nguồn RSS thị trường việc làm, cập nhật mỗi giờ.'),
-    'monitoring': ('/admin/monitoring', 'Giám sát', 'Tài nguyên và container của từng máy Ubuntu.'),
+    'monitoring': ('/admin/monitoring', 'Giám sát', 'Máy Ubuntu, container và nhiệt độ CPU máy thật Windows.'),
     'machine_logs': ('/admin/machine-logs', 'Log máy Ubuntu', 'Hoạt động dịch vụ và container · thời gian UTC+7.'),
     'moderation': ('/admin/moderation', 'Kiểm duyệt', 'Kiểm tra các tin có dấu hiệu rủi ro.'),
     'import': ('/admin/import', 'Nhập tin', 'Xác minh và lưu nội dung tuyển dụng được cung cấp.'),
@@ -255,7 +256,8 @@ def system_status():
         if crawl['latest_source_sync']:
             crawl['latest_source_sync'] = crawl['latest_source_sync'].isoformat()
     from backend.vm_monitoring import list_nodes
-    response = jsonify({'host': read_host_snapshot(), 'crawl': crawl, 'nodes': list_nodes(cache)})
+    from backend.windows_hosts import list_hosts
+    response = jsonify({'host': read_host_snapshot(), 'crawl': crawl, 'nodes': list_nodes(cache), 'windows_hosts':list_hosts(cache)})
     response.headers['Cache-Control'] = 'no-store'
     return response
 
@@ -287,6 +289,35 @@ def ingest_vm_metrics(node_id):
     except redis.RedisError:
         return error('Dịch vụ lưu số liệu chưa sẵn sàng', 503)
     return jsonify({'success': True}), 202
+
+
+@app.get('/api/system/windows-hosts')
+def windows_hosts():
+    denied=require_admin()
+    if denied:return denied
+    from backend.windows_hosts import list_hosts
+    response=jsonify({'hosts':list_hosts(cache)})
+    response.headers['Cache-Control']='private, no-store'
+    return response
+
+
+@app.post('/api/system/windows-hosts/<host_id>/temperature')
+def windows_host_temperature(host_id):
+    from backend.windows_hosts import authenticate,store
+    from backend.vm_monitoring import NODE_ID
+    if not NODE_ID.fullmatch(host_id) or not authenticate(host_id,request.headers.get('X-Host-Key','')):
+        return error('Khóa máy Windows hoặc đăng ký không hợp lệ',401)
+    if request.content_length is None or request.content_length>16384:
+        return error('Gói nhiệt độ vượt giới hạn 16 KiB',413)
+    if cache is None:
+        return error('Dịch vụ lưu số liệu chưa sẵn sàng',503)
+    try:
+        store(cache,host_id,request.get_json(silent=True))
+    except ValueError as exc:
+        return error(str(exc),422)
+    except redis.RedisError:
+        return error('Dịch vụ lưu số liệu chưa sẵn sàng',503)
+    return jsonify({'success':True}),202
 
 
 @app.post('/api/system/nodes/<node_id>/events')
