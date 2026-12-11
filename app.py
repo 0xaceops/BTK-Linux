@@ -112,7 +112,7 @@ def admin_logs_page():
 
 @app.after_request
 def protect_admin_cache(response):
-    if (request.path.startswith('/admin') or request.path.startswith('/api/admin/')
+    if (request.path.startswith('/admin') or request.path.startswith('/api/admin/') or request.path=='/api/match-cv'
             or request.path in ('/api/logs','/api/export-logs') or request.path.startswith('/api/system/machine-logs')
             or (request.path == '/api/jobs' and (request.args.get('include_flagged') == '1' or request.args.get('flagged_only') == '1'))):
         response.headers['Cache-Control'] = 'private, no-store'
@@ -432,7 +432,10 @@ def industries_list():
 
 @app.post("/api/match-cv")
 def match_cv():
-    cv_text = str((request.get_json(silent=True) or {}).get("cv_text") or "")
+    data=request.get_json(silent=True) or {}
+    if not isinstance(data,dict):return error('Nội dung CV không hợp lệ',422)
+    cv_text = data.get('cv_text') or ''
+    if not isinstance(cv_text,str):return error('Nội dung CV phải là văn bản',422)
     if "file" in request.files:
         file = request.files["file"]
         try:
@@ -442,26 +445,27 @@ def match_cv():
     if not cv_text.strip():
         return error("Vui lòng tải CV PDF/DOCX hoặc nhập nội dung CV")
     with Session() as db:
-        jobs = [job_dict(j) for j in db.scalars(select(Job).where(Job.is_active.is_(True), Job.is_flagged.is_(False), recent_jobs_clause()).order_by(Job.created_at.desc()).limit(200)).all()]
+        jobs = [job_dict(j) for j in db.scalars(select(Job).where(Job.is_active.is_(True), Job.is_flagged.is_(False), Job.is_demo.is_(False), recent_jobs_clause()).order_by(Job.published_at.desc(),Job.id.desc())).all()]
+    result=match(cv_text,jobs,use_embeddings=False)
     service_url = os.getenv("AI_SERVICE_URL")
-    if service_url:
+    if service_url and result['candidate_job_ids']:
         try:
-            response = requests.post(service_url.rstrip("/") + "/match", json={"cv_text": cv_text, "jobs": jobs}, timeout=(3, 120))
-            if response.status_code < 500:
-                return jsonify(response.json()), response.status_code
+            allowed=set(result['candidate_job_ids'])
+            candidates=[{'id':j['id'],'title':j['title'],'description':j.get('description','')[:6000],
+                         'requirements':j.get('requirements') or []} for j in jobs if j['id'] in allowed]
+            response = requests.post(service_url.rstrip('/')+'/similarities',json={'cv_text':cv_text[:30000],'jobs':candidates},timeout=(2,25),allow_redirects=False)
+            if response.status_code==200:
+                import math
+                remote=response.json()
+                rows=remote.get('scores',[]) if isinstance(remote,dict) else []
+                scores={row['id']:float(row['similarity']) for row in rows[:40]
+                        if isinstance(row,dict) and type(row.get('id')) is int and row['id'] in allowed
+                        and type(row.get('similarity')) in (int,float) and 0<=row['similarity']<=1 and math.isfinite(row['similarity'])} if isinstance(rows,list) else {}
+                if scores:result=match(cv_text,jobs,use_embeddings=False,semantic_scores=scores)
         except (requests.RequestException, ValueError):
             pass
-        try:
-            result = match(cv_text, jobs)
-            if result.get('engine') == 'lexical':
-                result['advice'] += ' Dịch vụ AI nội bộ chưa sẵn sàng; kết quả hiện dùng đối chiếu từ khóa.'
-            return jsonify(result)
-        except ValueError as exc:
-            return error(str(exc))
-    try:
-        return jsonify(match(cv_text, jobs))
-    except ValueError as exc:
-        return error(str(exc))
+    result.pop('candidate_job_ids',None)
+    return jsonify(result)
 
 
 @app.post('/api/career-assistant')

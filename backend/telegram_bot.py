@@ -34,7 +34,8 @@ def process(message):
         send(chat, data.get("message") or data.get("error") or "Không thể phân tích CV.")
         return
     jobs = data.get("matched_jobs", [])
-    lines = [f"Mức khớp cao nhất: {data['score']}%", data.get("advice", "")]
+    score=data.get('score')
+    lines = [f'Mức đáp ứng tiêu chí cao nhất: {score}%' if score is not None else 'Chưa có tin đủ liên quan để gợi ý.', data.get("advice", "")]
     for job in jobs:
         lines.append(f"• {job['title']} — {job['company']}\n{job['apply_url']}")
     send(chat, "\n\n".join(lines))

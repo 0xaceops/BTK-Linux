@@ -9,8 +9,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <link rel="stylesheet" href="/static/cv-results.css">
-  <script src="/static/cv-results.js" defer></script>
+  <link rel="stylesheet" href="/static/cv-results.css?v=2">
+  <script src="/static/cv-results.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/career-assistant.css?v=1">
   <script src="/static/career-assistant.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/news.css">
@@ -283,7 +283,7 @@
     <div class="bg-white p-6 rounded-xl border border-slate-200/80 mb-5">
       <h2 class="text-lg font-bold text-slate-900">AI So Khớp CV & Phân Tích Khoảng Cách Kỹ Năng (Skill Gap)</h2>
       <p class="text-xs text-slate-500 mt-1 mb-4">
-        Nhận diện kỹ năng và so khớp nội dung CV trên máy chủ nội bộ.
+        Nhận xét CV, nhận diện kỹ năng tương đương và giải thích mức phù hợp với từng việc làm. Xử lý nội bộ.
       </p>
 
       <div id="cv-dropzone" class="border-2 border-dashed border-slate-200 hover:border-blue-400 rounded-xl p-8 text-center bg-slate-50/50 transition cursor-pointer mb-4" onclick="document.getElementById('cv-file').click()">
@@ -315,25 +315,26 @@
         </div>
         <div>
           <span id="cv-engine" class="cv-engine">Xử lý nội bộ</span>
-          <h4 class="font-bold text-slate-900 text-base mt-2">Kết quả đối chiếu CV</h4>
+          <h4 class="font-bold text-slate-900 text-base mt-2">Đánh giá CV & mức phù hợp</h4>
           <p id="cv-verdict" class="text-xs text-slate-600 mt-1"></p>
-          <p class="text-[11px] text-slate-400 mt-1">Điểm tương đồng nội dung, không phải xác suất trúng tuyển.</p>
+          <p id="cv-method-note" class="text-[11px] text-slate-400 mt-1">Theo thông tin trong CV và tiêu chí nhận diện từ tin; không phải xác suất trúng tuyển.</p>
         </div>
       </div>
 
+      <section id="cv-review" class="cv-review" aria-label="Nhận xét nội dung CV"></section>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
         <div class="cv-skill-panel">
           <span class="font-semibold text-emerald-700">Kỹ năng nhận diện từ CV</span>
           <div id="cv-skills-have" class="flex flex-wrap gap-1.5 mt-2"></div>
         </div>
         <div class="cv-skill-panel">
-          <span class="font-semibold text-slate-700">Kỹ năng cần đối chiếu thêm</span>
-          <p class="text-[11px] text-slate-400 mt-1">Từ các việc gợi ý, chưa nhận diện trong CV.</p>
+          <span class="font-semibold text-slate-700">Cần làm rõ với tin phù hợp nhất</span>
+          <p class="text-[11px] text-slate-400 mt-1">Chưa đủ thông tin, không đồng nghĩa bạn thiếu kỹ năng.</p>
           <div id="cv-skills-gap" class="flex flex-wrap gap-1.5 mt-2"></div>
         </div>
       </div>
       <section class="cv-matches-section" aria-labelledby="cv-matches-title">
-        <div class="cv-matches-heading"><div><h3 id="cv-matches-title">Việc làm phù hợp</h3><p id="cv-matches-caption">Xếp hạng theo độ tương đồng nội dung CV.</p></div><span id="cv-match-count" class="cv-count"></span></div>
+        <div class="cv-matches-heading"><div><h3 id="cv-matches-title">Việc làm có cơ sở phù hợp</h3><p id="cv-matches-caption">Đối chiếu từng tiêu chí và bằng chứng trong CV.</p></div><span id="cv-match-count" class="cv-count"></span></div>
         <div id="cv-matched-jobs" class="cv-match-list"></div>
       </section>
     </div>
@@ -805,6 +806,7 @@
       document.getElementById('cv-verdict').textContent = 'Đang phân tích trên máy chủ nội bộ...';
       document.getElementById('cv-skills-have').replaceChildren();
       document.getElementById('cv-skills-gap').replaceChildren();
+      document.getElementById('cv-review').replaceChildren();
       document.getElementById('cv-match-count').textContent = '';
       document.getElementById('cv-matches-caption').textContent = 'Đang đối chiếu nội dung CV…';
       CVResults.loading(document.getElementById('cv-matched-jobs'));
@@ -813,12 +815,14 @@
         const data = await res.json();
         if (requestNumber !== cvRequestNumber) return;
         if (!res.ok) throw new Error(data.message || data.error || 'Không thể phân tích CV');
-        document.getElementById('cv-score').textContent = data.score + '%';
-        document.getElementById('cv-engine').textContent = data.engine === 'local_embedding' ? 'Nội bộ · So khớp ngữ nghĩa' : 'Nội bộ · Đối chiếu từ khóa';
+        document.getElementById('cv-score').textContent = Number.isFinite(data.score) ? data.score + '%' : '—';
+        document.getElementById('cv-engine').textContent = data.engine === 'local_embedding' ? 'Nội bộ · Tiêu chí & ngữ nghĩa' : 'Nội bộ · Kỹ năng tương đương & bằng chứng';
         document.getElementById('cv-verdict').textContent = data.advice;
+        document.getElementById('cv-method-note').textContent = data.method_note || '';
+        CVResults.review(document.getElementById('cv-review'),data.review);
         document.getElementById('cv-skills-have').innerHTML = data.skills_detected.map(s => `<span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-medium">${escapeHTML(s)}</span>`).join('');
         document.getElementById('cv-skills-gap').innerHTML = data.missing_skills.map(s => `<span class="bg-slate-50 text-slate-600 border border-slate-200 px-2 py-0.5 rounded font-medium">${escapeHTML(s)}</span>`).join('');
-        document.getElementById('cv-matches-caption').textContent = `Xếp hạng theo nội dung CV${Number.isInteger(data.jobs_compared) ? ' trong ' + data.jobs_compared + ' tin đã đối chiếu' : ''}.`;
+        document.getElementById('cv-matches-caption').textContent = `Theo mức đáp ứng tiêu chí đã nhận diện${Number.isInteger(data.jobs_compared) ? ' trong ' + data.jobs_compared + ' tin còn hiệu lực đã đối chiếu' : ''}. Mở từng thẻ để xem lý do.`;
         document.getElementById('cv-match-count').textContent = data.matched_jobs.length + ' gợi ý';
         CVResults.render(document.getElementById('cv-matched-jobs'),data.matched_jobs,{onDetail:openCVJob});
       } catch (e) {

@@ -20,8 +20,10 @@ def test_local_matches_have_individual_scores_and_skill_evidence_without_mutatin
     original=deepcopy(jobs)
     with patch('backend.ai_engine._model',LocalModel()): result=match('Python Linux',jobs)
     assert result['engine']=='local_embedding'
-    assert result['score']==80 and result['jobs_compared']==2
-    assert [job['match_score'] for job in result['matched_jobs']]==[80,40]
+    # Embedding similarity is not a calibrated hiring/skill-coverage score.
+    assert result['score']==50 and result['jobs_compared']==2
+    assert [job['match_score'] for job in result['matched_jobs']]==[50]
+    assert result['matched_jobs'][0]['semantic_similarity']==80
     assert result['matched_jobs'][0]['matched_skills']==['Python']
     assert result['matched_jobs'][0]['missing_skills']==['SQL']
     assert jobs==original
@@ -33,6 +35,6 @@ def test_local_keyword_fallback_reports_actual_method_and_supports_empty_results
     with patch('backend.ai_engine._model',BrokenModel()):
         result=match('Python Linux',[{'title':'Python','description':'Linux','skills':['Python']}])
         empty=match('Python Linux',[])
-    assert result['engine']=='lexical'
+    assert result['engine']=='local_evidence'
     assert result['matched_jobs'][0]['match_score']==result['score']
-    assert empty['score']==0 and empty['matched_jobs']==[] and empty['jobs_compared']==0
+    assert empty['score'] is None and empty['matched_jobs']==[] and empty['jobs_compared']==0

@@ -36,19 +36,36 @@
       info.append(meta);
       const score=Number.isFinite(job.match_score) ? Math.max(0,Math.min(100,Math.round(job.match_score))) : null;
       const match=el('div','cv-match-score');
-      match.append(el('strong','',score===null?'—':score+'%'),el('span','','Tương đồng'));
+      match.append(el('strong','',score===null?'—':score+'%'),el('span','','Theo tiêu chí'));
       if(score!==null){
         const track=el('div','cv-score-track'), fill=el('div','cv-score-fill');fill.style.width=score+'%';track.append(fill);
-        track.setAttribute('role','meter');track.setAttribute('aria-label','Độ tương đồng nội dung CV');
+        track.setAttribute('role','meter');track.setAttribute('aria-label','Mức đáp ứng theo thông tin trong CV');
         track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');track.setAttribute('aria-valuenow',String(score));match.append(track);
       }
       top.append(logo,info,match);card.append(top);
       const details=el('div','cv-match-detail');
       const matched=Array.isArray(job.matched_skills)?job.matched_skills:[];
       const missing=Array.isArray(job.missing_skills)?job.missing_skills:[];
-      if(matched.length)details.append(skillGroup('Trùng trong CV',matched,'matched'));
-      else details.append(el('p','cv-no-skill','Chưa nhận diện kỹ năng trùng với tin này.'));
-      if(missing.length)details.append(skillGroup('Cần đối chiếu',missing,'missing'));
+      if(matched.length)details.append(skillGroup('Có thông tin phù hợp',matched,'matched'));
+      if(Array.isArray(job.related_skills)&&job.related_skills.length)details.append(skillGroup('Liên quan một phần',job.related_skills,'related'));
+      if(missing.length)details.append(skillGroup('Cần làm rõ',missing,'missing'));
+      if(job.confidence==='low')details.append(el('p','cv-no-skill','Ít tiêu chí hoặc bằng chứng; chưa đủ để đánh giá đầy đủ vị trí này.'));
+      if(Array.isArray(job.criteria)&&job.criteria.length){
+        const explain=el('details','cv-evidence'), summary=el('summary','',`Vì sao có kết quả này? · ${job.criteria.length} tiêu chí`);
+        explain.append(summary);
+        const labels={matched:'Có thông tin phù hợp',related:'Liên quan một phần',unconfirmed:'Chưa thấy trong CV',not_claimed:'CV nêu chưa có',in_progress:'Đang học/chuẩn bị',partial:'Đáp ứng một phần'};
+        job.criteria.forEach(item=>{
+          const row=el('div','cv-evidence-row');
+          row.append(el('strong','',item.requirement),el('span','cv-evidence-status',labels[item.status]||'Cần đối chiếu'));
+          row.append(el('p','',item.reason));
+          if(item.cv_evidence)row.append(el('blockquote','','CV: '+item.cv_evidence));
+          if(item.job_evidence)row.append(el('p','cv-evidence-job','Tin tuyển dụng: '+item.job_evidence));
+          row.append(el('small','',`Trọng số ${item.weight} · Mức ghi nhận ${Math.round(item.coverage*100)}%`));
+          explain.append(row);
+        });
+        if(Array.isArray(job.additional_skills)&&job.additional_skills.length)explain.append(skillGroup('Thông tin bổ sung, không trừ điểm',job.additional_skills,'matched'));
+        details.append(explain);
+      }
       card.append(details);
       const footer=el('div','cv-match-footer'), provenance=el('p','cv-match-source');
       provenance.textContent=[job.source,job.posted_ago].filter(Boolean).join(' · ');
@@ -62,5 +79,21 @@
       footer.append(provenance,actions);card.append(footer);container.append(card);
     });
   }
-  window.CVResults={render,loading,empty};
+  function review(container,data){
+    container.replaceChildren();if(!data)return;
+    container.append(el('h3','','Nhận xét CV của bạn'),el('p','cv-review-summary',data.summary));
+    const sections=el('div','cv-review-sections');
+    (data.sections||[]).forEach(item=>sections.append(el('span',item.present?'present':'unclear',item.label+': '+(item.present?'đã thấy':'chưa thấy'))));
+    container.append(sections);
+    const grid=el('div','cv-review-grid');
+    [['Điểm đã thể hiện',data.strengths],['Nên làm rõ/bổ sung',data.improvements]].forEach(([title,items])=>{
+      const panel=el('div','cv-review-panel');panel.append(el('h4','',title));const list=el('ul');
+      (items||[]).forEach(item=>list.append(el('li','',item)));panel.append(list);grid.append(panel);
+    });container.append(grid);
+    if((data.certificates||[]).length){
+      const certificates=el('div','cv-certificates');certificates.append(el('h4','','Chứng chỉ trong CV · chưa xác minh'));
+      data.certificates.forEach(item=>certificates.append(el('span','cv-certificate',item.name+(item.status==='in_progress'?' · đang chuẩn bị':' · tự khai'))));container.append(certificates);
+    }
+  }
+  window.CVResults={render,loading,empty,review};
 })();
