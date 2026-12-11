@@ -1,6 +1,6 @@
 # Một hệ thống chung trên 4–5 máy Ubuntu Server
 
-Mỗi máy clone **cùng repo**, tạo **`.env` riêng** và chỉ bật dịch vụ đúng vai trò. Web và crawler dùng **một PostgreSQL và một Redis chung**; Web gọi **một dịch vụ AI nội bộ**. Compose chỉ điều khiển máy đang chạy lệnh, không tự triển khai sang các máy khác.
+Mỗi máy clone **cùng repo**, tạo **`.env` riêng** và chỉ bật dịch vụ đúng vai trò. Web và crawler dùng **một PostgreSQL và một Redis chung**; Web gọi **một dịch vụ AI nội bộ** khi máy AI sẵn sàng. Nếu VM AI tạm dừng, Web vẫn chạy; so khớp CV tạm dùng đối chiếu từ khóa nội bộ. Compose chỉ điều khiển máy đang chạy lệnh, không tự triển khai sang các máy khác.
 
 ## 1. Chọn sơ đồ máy
 

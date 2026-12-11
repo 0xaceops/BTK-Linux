@@ -67,6 +67,11 @@ def network_targets(values, role):
     return targets
 
 
+def optional_network_targets(values, role):
+    # Web remains usable without the AI VM; CV matching has a local lexical fallback.
+    return [(values['AI_IP'], 8890)] if role == 'web' else []
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--role',choices=ROLES,required=True)
@@ -79,8 +84,14 @@ def main():
         if args.check_bind:
             with socket.socket() as probe:probe.bind((values[ROLE_IP[args.role]],0))
         if args.network:
+            optional = set(optional_network_targets(values,args.role))
             for host,port in network_targets(values,args.role):
-                with socket.create_connection((host,port),timeout=4):pass
+                try:
+                    with socket.create_connection((host,port),timeout=4):pass
+                except OSError:
+                    if (host,port) not in optional:
+                        raise
+                    print('Warning: AI service is offline; Web can start and CV matching will use local keyword fallback.')
         print('Configuration valid for role:',args.role)
     except (ValueError,OSError) as exc:
         raise SystemExit('Cluster preflight failed: '+str(exc)) from None

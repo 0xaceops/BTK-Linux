@@ -410,10 +410,18 @@ def match_cv():
     service_url = os.getenv("AI_SERVICE_URL")
     if service_url:
         try:
-            result = requests.post(service_url.rstrip("/") + "/match", json={"cv_text": cv_text, "jobs": jobs}, timeout=120)
-            return jsonify(result.json()), result.status_code
+            response = requests.post(service_url.rstrip("/") + "/match", json={"cv_text": cv_text, "jobs": jobs}, timeout=(3, 120))
+            if response.status_code < 500:
+                return jsonify(response.json()), response.status_code
         except (requests.RequestException, ValueError):
-            return error("Dịch vụ AI nội bộ tạm thời không sẵn sàng", 503)
+            pass
+        try:
+            result = match(cv_text, jobs)
+            if result.get('engine') == 'lexical':
+                result['advice'] += ' Dịch vụ AI nội bộ chưa sẵn sàng; kết quả hiện dùng đối chiếu từ khóa.'
+            return jsonify(result)
+        except ValueError as exc:
+            return error(str(exc))
     try:
         return jsonify(match(cv_text, jobs))
     except ValueError as exc:
