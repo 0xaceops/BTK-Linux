@@ -6,7 +6,7 @@ from collections import Counter
 from functools import lru_cache
 
 from .cv_knowledge import CERTIFICATES, PATTERNS, RELATED, TERMS, clauses, fold, mentions
-from .industries import INDUSTRIES, classify
+from .industries import INDUSTRIES, PATTERNS as INDUSTRY_PATTERNS, classify
 
 VERSION='cv-evidence-v1'
 METHOD_NOTE=('Điểm phản ánh thông tin CV đáp ứng các tiêu chí nhận diện trong tin, không phải xác suất trúng tuyển. '
@@ -19,6 +19,15 @@ ADJACENT={'cybersecurity':{'it'},'it':{'cybersecurity','ai_training'},'finance':
           'hospitality':{'tourism','retail'},'tourism':{'hospitality'},'logistics':{'manufacturing'},
           'manufacturing':{'engineering','logistics'},'engineering':{'manufacturing','energy'},
           'energy':{'engineering'},'admin_hr':{'legal'},'legal':{'admin_hr'}}
+
+
+def cv_industry(text):
+    value=fold(text); generic=False
+    for industry,pattern in INDUSTRY_PATTERNS:
+        if re.search(fold(pattern),value,re.I):
+            if industry=='engineering':generic=True;continue
+            return industry
+    return 'engineering' if generic else 'other'
 
 
 def years(text):
@@ -70,14 +79,14 @@ def profile(text):
     for label,item in extracted.items():
         group=TERMS[label][1]
         if group and item['status']=='declared':weights[group]+=1
-    explicit=classify(text[:600])
+    explicit=cv_industry(text[:600])
     if explicit!='other':weights[explicit]+=4
     groups=[key for key,value in weights.most_common() if value>0]
     target='other'
     for line in clauses(text)[:6]:
         if len(line)>180 or re.match(r'ky nang|skills|chung chi|certif|lien he|contact',fold(line)) or '@' in line:continue
         if not re.search(r'muc tieu|ung tuyen|vi tri|career|objective|sinh vien|ky su|engineer|developer|analyst|accountant|ke toan|kiem toan|giao vien|giang vien|nurse|bac si|dieu duong|designer|nhan vien|chuyen vien|truong (?:nhom|phong)',fold(line)):continue
-        guess=classify(line)
+        guess=cv_industry(line)
         if guess not in ('other','engineering'):
             target=guess;break
     explicit_years=years(text)

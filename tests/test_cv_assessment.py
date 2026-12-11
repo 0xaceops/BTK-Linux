@@ -222,3 +222,7 @@ def test_extra_hobby_skill_does_not_redirect_an_explicit_career_goal():
           job(2,title='Graphic Designer',industry='design',skills=['Photoshop'])]
     r=evaluate('Sinh viên an toàn thông tin. Web Pentest. Kỹ năng khác: Photoshop.',jobs)
     assert [j['id'] for j in r['matched_jobs']]==[1]
+
+
+def test_accentless_goal_has_the_same_scope_as_accented_vietnamese():
+    assert profile('Sinh viên an toàn thông tin. Python Linux.')['target_industry']==profile('Sinh vien an toan thong tin. Python Linux.')['target_industry']=='cybersecurity'
