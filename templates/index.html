@@ -47,24 +47,20 @@
         <!-- Navigation Tabs (Việc làm · Xu hướng thị trường · So khớp CV) -->
         <nav class="hidden md:flex items-center space-x-1 sm:space-x-6 text-sm">
           <button onclick="switchMainTab('jobs')" id="tab-nav-jobs" class="nav-btn active py-5 px-1 font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
-            <span>💼 Việc làm</span>
+            <span>Việc làm</span>
           </button>
           <button onclick="switchMainTab('trends')" id="tab-nav-trends" class="nav-btn py-5 px-1 font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
-            <span>📊 Xu hướng thị trường</span>
+            <span>Xu hướng thị trường</span>
             <span class="text-[10px] bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded font-semibold border border-emerald-200">Mới</span>
           </button>
           <button onclick="switchMainTab('cv')" id="tab-nav-cv" class="nav-btn py-5 px-1 font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
-            <span>📄 AI So khớp CV</span>
+            <span>AI So khớp CV</span>
           </button>
         </nav>
 
-        <!-- Right: Real-time update pill -->
+        <!-- News notifications -->
         <div class="flex items-center space-x-2">
           {% include '_news_bell.html' %}
-          <span class="hidden xl:inline-flex items-center gap-1.5 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full font-medium">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            Dữ liệu trực tiếp
-          </span>
         </div>
 
       </div>
