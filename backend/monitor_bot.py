@@ -6,6 +6,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 import requests
+from .telegram_resources import SECTIONS, format_node, clip, clock
 
 
 def telegram_request(settings, method, payload=None, timeout=12):
@@ -52,7 +53,7 @@ POLICY_TEXT = ('Cảnh báo tài nguyên khi khẩn cấp:\n'
 
 
 class MonitorBot:
-    def __init__(self, settings_path, state_path, channel_path, snapshot_path, crawl_loader, public_url_loader, call=None, log_loader=None):
+    def __init__(self, settings_path, state_path, channel_path, snapshot_path, crawl_loader, public_url_loader, call=None, log_loader=None, system_loader=None):
         self.settings_path = settings_path
         self.state_path = state_path
         self.channel_path = channel_path
@@ -63,6 +64,7 @@ class MonitorBot:
         self.identity = None
         self.override_call = call
         self.log_loader = log_loader
+        self.system_loader = system_loader
 
     def call(self, method, payload=None, timeout=12):
         if self.override_call:
@@ -85,27 +87,73 @@ class MonitorBot:
         return bool(member.get('ok') and member.get('result', {}).get('status') in ('creator', 'administrator', 'member'))
 
     def keyboard(self, user_id, section='menu'):
-        local_label = 'Hub' if load_json(self.snapshot_path).get('environment') == 'cluster-hub' else 'Máy thử'
-        rows = [[{'text': '☁️ Các máy Ubuntu', 'callback_data': 'view:nodes'}],
-                [{'text': '📋 Log từng máy', 'callback_data': 'view:machine_logs'}],
-                [{'text': '🧪 ' + local_label + ': CPU & RAM', 'callback_data': 'view:resources'}, {'text': '🧪 ' + local_label + ': Ổ đĩa', 'callback_data': 'view:disks'}],
-                [{'text': '🔎 Tiến độ crawl', 'callback_data': 'view:crawl'}, {'text': '⚙️ Dịch vụ', 'callback_data': 'view:services'}],
-                [{'text': '🚨 Chính sách khẩn cấp', 'callback_data': 'view:alerts'}]]
-        if section in ('nodes', 'machine_logs'):
-            prefix = 'ml:' if section == 'machine_logs' else 'vm:'
-            suffix = ':all:0' if section == 'machine_logs' else ''
-            rows = [[{'text': (n['name'] or n['id'])[:45], 'callback_data': prefix + n['id'] + suffix}] for n in load_json(self.snapshot_path).get('nodes', [])] + rows
+        rows = [[{'text':'🖥 CPU','callback_data':'view:cpu'}, {'text':'🧠 RAM','callback_data':'view:ram'}],
+                [{'text':'💾 Ổ đĩa','callback_data':'view:disks'}, {'text':'🌡 Nhiệt độ CPU','callback_data':'view:temperature'}],
+                [{'text':'⚙️ Dịch vụ','callback_data':'view:services'}, {'text':'🔎 Tiến độ crawl','callback_data':'view:crawl'}],
+                [{'text':'☁️ Các máy Ubuntu','callback_data':'view:nodes'}, {'text':'📋 Log từng máy','callback_data':'view:machine_logs'}],
+                [{'text':'🚨 Chính sách khẩn cấp','callback_data':'view:alerts'}]]
         if section != 'menu':
-            rows.append([{'text': '↻ Cập nhật mục này', 'callback_data': 'view:' + section}])
-        url = self.public_url_loader()
-        if url:
-            rows.append([{'text': '🌐 Mở website', 'url': url}])
-        if user_id == self.owner():
-            rows.append([{'text': '📣 Kết nối kênh riêng cho nhóm', 'callback_data': 'view:channel'}])
-        return {'inline_keyboard': rows}
+            rows.append([{'text':'↻ Cập nhật mục này','callback_data':'view:'+section}])
+        url=self.public_url_loader()
+        if url:rows.append([{'text':'🌐 Mở website','url':url}])
+        if user_id==self.owner():
+            rows.append([{'text':'📣 Kết nối kênh riêng cho nhóm','callback_data':'view:channel'}])
+        return {'inline_keyboard':rows}
+
+    def nodes(self):
+        if self.system_loader:
+            try:
+                system=self.system_loader()
+                if not isinstance(system,dict) or not isinstance(system.get('nodes'),list):return None
+                nodes=system['nodes']
+            except Exception:return None
+        else:
+            nodes=load_json(self.snapshot_path).get('nodes',[])
+        from .vm_monitoring import NODE_ID
+        return [node for node in nodes if isinstance(node,dict) and NODE_ID.fullmatch(str(node.get('id','')))]
+
+    def machine_picker(self, section, page=0):
+        nodes=self.nodes();rows=[]
+        title=SECTIONS[section]
+        if nodes is None:
+            text=f'{title} · Chọn máy Ubuntu\nKhông đọc được danh sách mới từ API nội bộ. Kiểm tra Web, kết nối và khóa admin của hub.'
+        elif not nodes:
+            text=f'{title} · Chọn máy Ubuntu\nChưa có máy được đăng ký. Cài agent Ubuntu trước.'
+        else:
+            page=min(page,(len(nodes)-1)//10)
+            selected=nodes[page*10:(page+1)*10]
+            for node in selected:
+                callback='vm:'+node['id'] if section=='summary' else 'node:'+section+':'+node['id']
+                rows.append([{'text':(node.get('name') or node['id'])[:45], 'callback_data':callback}])
+            text=f'{title} · Chọn máy Ubuntu\nBấm đúng máy cần xem. Số liệu lấy từ máy đó, không dùng chỉ số máy hub.\nTrang {page+1}/{(len(nodes)+9)//10}.'
+            pages=[]
+            if page:pages.append({'text':'← Trang trước','callback_data':f'pick:{section}:{page-1}'})
+            if (page+1)*10<len(nodes):pages.append({'text':'Trang sau →','callback_data':f'pick:{section}:{page+1}'})
+            if pages:rows.append(pages)
+        rows += [[{'text':'↻ Cập nhật danh sách','callback_data':f'pick:{section}:{page}'}],
+                 [{'text':'☰ Menu chính','callback_data':'view:menu'}]]
+        return text,{'inline_keyboard':rows}
+
+    def log_picker(self):
+        nodes=self.nodes()
+        if nodes is None:
+            text='Không đọc được danh sách máy mới từ API nội bộ. Kiểm tra Web và kết nối hub.'
+        else:
+            text='📋 Log từng máy Ubuntu\nChọn máy, rồi chọn INFO/WARN/ERROR. Nội dung được lấy lại khi bấm xem.' if nodes else 'Chưa có máy Ubuntu được đăng ký.'
+        rows=[[{'text':(node.get('name') or node['id'])[:45],'callback_data':'ml:'+node['id']+':all:0'}] for node in (nodes or [])[:30]]
+        rows += [[{'text':'↻ Cập nhật danh sách','callback_data':'view:machine_logs'}],[{'text':'☰ Menu chính','callback_data':'view:menu'}]]
+        return text,{'inline_keyboard':rows}
+
+    def show_view(self,user_id,section,message_id=None,page=0):
+        if section in SECTIONS or section=='nodes':
+            text,keyboard=self.machine_picker('summary' if section=='nodes' else section,page)
+        elif section=='machine_logs':text,keyboard=self.log_picker()
+        else:
+            return self.send_panel(user_id,user_id,section,message_id=message_id)
+        return self.send_panel(user_id,user_id,section,message_id=message_id,text=text,keyboard=keyboard)
 
     def send_panel(self, chat_id, user_id, section='menu', message_id=None, text=None, keyboard=None):
-        payload = {'chat_id': chat_id, 'text': (text or self.panel(section))[:4000],
+        payload = {'chat_id': chat_id, 'text': clip(text if text is not None else self.panel(section)),
                    'link_preview_options': {'is_disabled': True},
                    'reply_markup': keyboard or self.keyboard(user_id, section)}
         if message_id:
@@ -126,16 +174,8 @@ class MonitorBot:
 
     def panel(self, section):
         snapshot = load_json(self.snapshot_path)
-        if section == 'machine_logs':
-            return ('📋 Log từng máy Ubuntu\nChọn máy để xem log INFO, WARN và ERROR trong 3 ngày gần nhất. '
-                    'Có lọc mức độ và xem log cũ hơn. Log nguồn tuyển dụng vẫn nằm ở mục Nhật ký trên web.'
-                    if snapshot.get('nodes') else 'Chưa có máy Ubuntu được đăng ký. Cài agent trước để thu log máy.')
-        if section == 'nodes':
-            nodes = snapshot.get('nodes', [])
-            if not nodes:
-                return '☁️ Các máy Ubuntu\nChưa có máy được đăng ký. Sẽ hiện riêng từng máy khi cài agent trong Ubuntu của thành viên. Số liệu Windows hiện tại chỉ là thử nghiệm.'
-            names = {'online': 'đang gửi số liệu', 'stale': 'số liệu đã cũ', 'offline': 'mất tín hiệu', 'awaiting': 'chờ agent kết nối', 'disabled': 'tạm tắt', 'monitor_unavailable': 'chưa đọc được bộ lưu số liệu'}
-            return '☁️ Các máy Ubuntu\nChọn tên máy bên dưới để xem CPU, RAM, ổ đĩa và container Docker của đúng máy đó.\n\n' + '\n'.join(f"• {n['name'] or n['id']} · {n['owner'] or 'chưa gán thành viên'} · {names.get(n['status'], n['status'])}" for n in nodes)
+        if section == 'machine_logs':return self.log_picker()[0]
+        if section == 'nodes':return self.machine_picker('summary')[0]
         stamp = snapshot.get('sampled_at')
         try:
             dt = datetime.fromisoformat(stamp)
@@ -145,55 +185,59 @@ class MonitorBot:
             stale, display_time = True, 'chưa có mẫu'
         footer = '\n\nSố đo: ' + display_time + (' ⚠️ ĐÃ CŨ, không dùng làm số liệu hiện tại.' if stale else ' (UTC+7).')
         footer += '\nNguồn: ' + snapshot.get('display_name', 'máy thử nghiệm cục bộ')
-        gib = lambda value: f'{value / 2**30:.2f} GiB'
-        if section == 'resources':
-            ram = snapshot.get('ram')
-            if not ram:
-                return 'Chưa có số liệu CPU/RAM.' + footer
-            return f"🖥 CPU: {snapshot['cpu_percent']}% · {snapshot['logical_cpus']} luồng\nRAM còn sẵn dùng: {gib(ram['available'])} / {gib(ram['total'])}\nRAM đang dùng: {ram['used_percent']}%" + footer
-        if section == 'disks':
-            return '💾 Dung lượng ổ đĩa\n' + '\n'.join(f"• {d['drive']} còn {gib(d['free'])} / {gib(d['total'])} · dùng {d['used_percent']}%" for d in snapshot.get('disks', [])) + footer
-        if section == 'services':
-            if snapshot.get('environment') == 'cluster-hub':
-                return '⚙️ Dịch vụ Docker theo từng VM\nChọn Các máy Ubuntu → tên máy để xem trạng thái, CPU và RAM của các container trên máy đó. Không dùng danh sách container của hub thay cho máy khác.'
-            docker = snapshot.get('docker', {})
-            public = snapshot.get('public_web', {})
-            web_status = '\n🌐 Web công khai: ' + ('truy cập được' if public.get('available') else 'không truy cập được') if public.get('configured') else '\nWeb công khai chưa cấu hình.'
-            if not docker.get('available'):
-                return '⚠️ Chưa đọc được Docker.' + footer
-            return '⚙️ Các dịch vụ\n' + '\n'.join(f"• {s['service']}: {s['state']}" + (f" ({s['health']})" if s.get('health') else '') + f"\n   CPU {s.get('cpu') or '—'} · RAM {s.get('memory') or '—'}" for s in docker.get('containers', [])) + '\nĐang chạy là trạng thái container; healthcheck được ghi riêng.' + web_status + footer
+        if section in SECTIONS:
+            return self.machine_picker(section)[0]
         if section == 'crawl':
-            crawl = self.crawl_loader()
-            if not crawl:
-                return 'Không đọc được API tiến độ crawl.'
-            label = {'running': 'Đang crawl', 'completed': 'Đã hoàn tất chu kỳ', 'failed': 'Chu kỳ thất bại', 'unknown': 'Chưa có chu kỳ được theo dõi'}
-            lines = ['🔎 ' + label.get(crawl['state'], crawl['state']),
-                     f"Tin đang hiển thị: {crawl['active_jobs']} · Nguồn đang bật: {crawl['active_sources']}",
-                     f"15 phút qua: {crawl['errors_15m']} lỗi, {crawl['warnings_15m']} cảnh báo."]
-            if crawl.get('source'):
-                lines.append(f"Đang đọc: {crawl['source']}\nĐã xử lý: {crawl.get('processed', 0)} nguồn (tối đa {crawl.get('source_count', 0)}; theo quota).")
-            if crawl.get('totals'):
-                lines.append('Lượt đồng bộ theo loại nguồn: ' + ', '.join(f'{k}: {v}' for k, v in crawl['totals'].items()))
-            return '\n'.join(lines) + '\n\nBấm Cập nhật mục này để lấy tiến độ mới.'
+            try:crawl=self.crawl_loader()
+            except Exception:crawl=None
+            if not isinstance(crawl,dict) or not crawl:
+                return '🔎 Không đọc được API tiến độ crawl. Kiểm tra Web/kết nối hub rồi bấm Cập nhật; chưa có số liệu mới.'
+            labels={'running':'Đang crawl','completed':'Chu kỳ gần nhất đã hoàn tất','failed':'Chu kỳ gần nhất thất bại',
+                    'unknown':'Chưa có chu kỳ được theo dõi'}
+            count=lambda key: str(crawl[key]) if type(crawl.get(key)) is int else 'chưa rõ'
+            lines=['🔎 '+labels.get(crawl.get('state'),'Trạng thái chưa xác định'),
+                   f"Tin đang hiển thị: {count('active_jobs')} · Nguồn đang bật: {count('active_sources')}",
+                   f"15 phút qua: {count('errors_15m')} lỗi, {count('warnings_15m')} cảnh báo."]
+            if crawl.get('source'):lines.append('Nguồn gần nhất: '+str(crawl['source']))
+            if 'processed' in crawl:lines.append(f"Đã xử lý {count('processed')}/{count('source_count')} nguồn trong chu kỳ.")
+            if isinstance(crawl.get('totals'),dict):
+                lines.append('Lượt đồng bộ: '+', '.join(f'{key}: {value}' for key,value in crawl['totals'].items()))
+            stamp=crawl.get('finished_at') or crawl.get('updated_at') or crawl.get('started_at')
+            lines.append('Cập nhật của crawler: '+clock(stamp)+' (UTC+7).')
+            if crawl.get('state')=='running':
+                try:
+                    reported=datetime.fromisoformat(stamp)
+                    age=(datetime.now(timezone.utc)-reported).total_seconds()
+                    if age>180:lines.append(f'⚠️ Worker chưa ghi tiến độ mới {int(age//60)} phút; có thể đang đọc nguồn lâu hoặc bị gián đoạn.')
+                except (TypeError,ValueError):
+                    lines.append('Chưa có thời điểm cập nhật hợp lệ của worker.')
+            lines.append('Kiểm tra API lúc: '+clock(datetime.now(timezone.utc).isoformat())+' (UTC+7).')
+            lines.append('Bấm Cập nhật để đọc tiến độ mới; không tự tạo lượt crawl.')
+            return '\n'.join(lines)
         if section == 'alerts':
             channel = self.channel()
             target = channel.get('title') or 'Tin nhắn riêng cho chủ bot (chưa kết nối kênh)'
             return POLICY_TEXT + '\n\nNơi nhận: ' + target + '\n\nHiện tại:\n' + ('\n'.join('• ' + a['message'] for a in snapshot.get('alerts', [])) or 'Chưa ghi nhận chỉ số vượt ngưỡng khẩn cấp trong mẫu hiện có.') + footer
         if section == 'channel':
             channel = self.channel()
+            username=(self.identity or {}).get('username') or self.state.get('bot_username','')
+            bot_label='@'+username if re.fullmatch(r'[A-Za-z][A-Za-z0-9_]{4,31}',username) else 'bot đang trò chuyện'
             return ('📣 Kênh thông báo riêng\n' + ('Đã kết nối: ' + channel['title'] + '\n\n' if channel.get('title') else '') +
                     '1. Telegram → Soạn tin mới (hình cây bút) → New Channel → đặt tên → Private Channel.\n'
-                    '2. Tên kênh → Administrators → Add Admin → thêm @truongtulongbot, cho quyền Post Messages.\n'
+                    f'2. Tên kênh → Administrators → Add Admin → thêm {bot_label}, cho quyền Post Messages.\n'
                     '3. Bot sẽ gửi nút xác nhận kênh tại đây. Nếu đã thêm bot từ trước, chuyển tiếp một bài đăng từ kênh vào cuộc chat này.\n'
                     '4. Xác nhận đúng kênh, rồi gửi link mời riêng cho thành viên.\n\n'
                     'Kênh nhận cảnh báo tài nguyên và các đợt log máy. Thành viên trong kênh mở bot, gửi /start để xem số liệu hoặc log riêng khi cần; người ngoài không xem được.')
-        return 'A6 CareerHub\nChọn Các máy Ubuntu để xem tài nguyên hoặc Log từng máy để xem hoạt động.\n\nLog thường gửi theo đợt; ERROR và cảnh báo khẩn cấp được ưu tiên. Các số liệu và tiến độ khác xem theo menu.'
+        return 'A6 CareerHub\nChọn CPU, RAM, Ổ đĩa hoặc Dịch vụ → chọn máy Ubuntu.\nTiến độ crawl và log được đọc lại khi bấm xem.'
 
     def machine_log_panel(self, node_id, level='all', before=0):
         from .telegram_machine_logs import format_logs
-        node = next((n for n in load_json(self.snapshot_path).get('nodes', []) if n['id'] == node_id), None)
+        nodes = self.nodes()
+        node = next((n for n in (nodes or []) if n['id'] == node_id), None)
         keyboard = {'inline_keyboard': [[{'text': '☁️ Chọn máy khác', 'callback_data': 'view:machine_logs'}]]}
-        if not node:
+        if nodes is None:
+            return 'Chưa đọc được danh sách máy mới từ API nội bộ. Kiểm tra kết nối hub.', keyboard
+        if not node or node.get('enabled') is False:
             return 'Máy chưa được đăng ký hoặc đã ngừng theo dõi.', keyboard
         rows = []
         if self.log_loader:
@@ -219,50 +263,23 @@ class MonitorBot:
             keyboard['inline_keyboard'].append([{'text': '🌐 Xem đầy đủ trên web', 'url': url.rstrip('/') + '/admin/machine-logs?node_id=' + node_id}])
         return text, keyboard
 
-    def vm_panel(self, node_id):
-        nodes = load_json(self.snapshot_path).get('nodes', [])
-        node = next((n for n in nodes if n['id'] == node_id), None)
-        keyboard = {'inline_keyboard': [[{'text': '📋 Log máy này', 'callback_data': f'ml:{node_id}:all:0'}], [{'text': '↻ Cập nhật máy này', 'callback_data': 'vm:' + node_id}], [{'text': '☁️ Danh sách máy Ubuntu', 'callback_data': 'view:nodes'}]]}
-        if not node:
-            return 'Máy chưa được đăng ký hoặc đã ngừng theo dõi.', keyboard
-        states = {'online': 'Đang gửi số liệu', 'stale': 'Số liệu đã cũ', 'offline': 'Mất tín hiệu', 'awaiting': 'Chờ agent kết nối', 'disabled': 'Tạm tắt', 'monitor_unavailable': 'Chưa đọc được bộ lưu số liệu'}
-        lines = [f"☁️ {node['name'] or node_id} ({node_id})", f"Thành viên: {node['owner'] or 'Chưa gán'} · Vai trò: {node['role'] or 'Chưa gán'}", 'Trạng thái: ' + states.get(node['status'], node['status'])]
-        data = node.get('metrics')
-        if data:
-            gib = lambda value: f'{value / 2**30:.2f} GiB'
-            lines += [f"Hệ điều hành: {data['os_name']} · {data['virtualization']}",
-                      f"CPU đang dùng: {data['cpu_percent']}% · {data['logical_cpus']} vCPU",
-                      f"RAM còn sẵn dùng: {gib(data['ram']['available'])} / {gib(data['ram']['total'])} ({data['ram']['used_percent']}% đang dùng)"]
-            lines += [f"Ổ {d['drive']}: còn {gib(d['free'])} / {gib(d['total'])}" for d in data['disks']]
-            temperatures = data.get('temperature', {}).get('sensors', [])
-            if temperatures:
-                lines.append(f"Nhiệt độ CPU cao nhất: {max(r['celsius'] for r in temperatures):.1f} °C")
-            else:
-                lines.append('Nhiệt độ CPU: không có cảm biến / agent chưa cập nhật.')
-            docker = data.get('docker', {})
-            if docker.get('available'):
-                lines.append('\nContainer Docker:')
-                if docker.get('status') == 'partial':
-                    lines.append('⚠️ Một số container chưa đo được CPU/RAM.')
-                for row in docker.get('containers', [])[:8]:
-                    cpu = str(row['cpu_percent']) + '%' if row.get('cpu_percent') is not None else '—'
-                    ram = (gib(row['memory_used']) + ' / ' + gib(row['memory_limit'])) if row.get('memory_used') is not None else '—'
-                    health = 'chưa có healthcheck' if row['health'] == 'none' else row['health']
-                    lines.append(f"• {row['name']}: {row['state']} ({health})\n  CPU {cpu} · RAM {ram}")
-                if not docker.get('containers'):
-                    lines.append('Không có container trên máy này.')
-                if docker.get('total_containers', 0) > 8:
-                    lines.append('Đang hiện 8/' + str(docker['total_containers']) + ' container; xem thêm trên Web.')
-                lines.append('CPU Docker 100% tương đương một vCPU.')
-            else:
-                status = docker.get('status', 'not_configured')
-                lines.append('Docker: ' + {'not_configured': 'chưa cài bộ đọc trên VM này.', 'stale': 'mẫu Docker đã cũ; kiểm tra timer.', 'unavailable': 'chưa đọc được Docker trên VM này.'}.get(status, 'chưa có số liệu.'))
-            lines.append(f"Nhận số liệu cách đây: {node['age_seconds']} giây.")
-            if node['status'] != 'online':
-                lines.append('⚠️ Đây là mẫu cuối cùng đã nhận, không phải số đo hiện tại.')
-        else:
-            lines.append('Chưa có số liệu thật. Cài agent trực tiếp trong máy Ubuntu; chưa hiển thị CPU/RAM giả.')
-        return '\n'.join(lines), keyboard
+    def vm_panel(self,node_id,section='summary'):
+        keyboard={'inline_keyboard':[
+            [{'text':'CPU','callback_data':f'node:cpu:{node_id}'},{'text':'RAM','callback_data':f'node:ram:{node_id}'},
+             {'text':'Ổ đĩa','callback_data':f'node:disks:{node_id}'}],
+            [{'text':'Dịch vụ','callback_data':f'node:services:{node_id}'},{'text':'Nhiệt độ CPU','callback_data':f'node:temperature:{node_id}'}],
+            [{'text':'📋 Log máy này','callback_data':f'ml:{node_id}:all:0'}],
+            [{'text':'↻ Cập nhật máy này','callback_data':f'node:{section}:{node_id}'}],
+            [{'text':'☁️ Chọn máy khác','callback_data':f'pick:{section}:0'}],
+            [{'text':'☰ Menu chính','callback_data':'view:menu'}]]}
+        nodes=self.nodes()
+        if nodes is None:
+            return 'Không đọc được số liệu mới từ API nội bộ. Kiểm tra Web/kết nối hub rồi bấm Cập nhật máy này.',keyboard
+        node=next((node for node in nodes if node['id']==node_id),None)
+        if not node:return 'Máy chưa được đăng ký hoặc đã ngừng theo dõi.',keyboard
+        text=format_node(node,section)
+        text+='\nKiểm tra API lúc: '+clock(datetime.now(timezone.utc).isoformat())+' (UTC+7).'
+        return text,keyboard
 
     def verify_channel(self, chat_id):
         info = self.call('getChat', {'chat_id': chat_id})
@@ -312,6 +329,13 @@ class MonitorBot:
         if callback:
             self.call('answerCallbackQuery', {'callback_query_id': callback['id']})
             data = callback.get('data', '')
+            machine = re.fullmatch(r'node:(summary|cpu|ram|disks|services|temperature|resources):([a-z0-9][a-z0-9_-]{0,31})',data)
+            if machine:
+                text,keyboard=self.vm_panel(machine[2],machine[1])
+                return self.send_panel(user_id,user_id,machine[1],message_id=message.get('message_id'),text=text,keyboard=keyboard)
+            picker = re.fullmatch(r'pick:(summary|cpu|ram|disks|services|temperature|resources):(\d{1,6})',data)
+            if picker:
+                return self.show_view(user_id,picker[1],message.get('message_id'),int(picker[2]))
             if data.startswith('ml:'):
                 match = re.fullmatch(r'ml:([a-z0-9][a-z0-9_-]{0,31}):(all|INFO|WARN|ERROR):(\d{1,19})', data)
                 if match and int(match[3]) <= 2**63 - 1:
@@ -348,22 +372,25 @@ class MonitorBot:
                 self.state.pop('candidate', None)
                 save_json(self.state_path, self.state)
                 return self.send_panel(user_id, user_id, 'channel', message_id=message.get('message_id'))
-            section = data.split(':', 1)[1] if data.startswith('view:') else 'menu'
-            if section not in ('menu', 'resources', 'disks', 'crawl', 'services', 'alerts', 'channel', 'nodes', 'machine_logs'):
-                return
+            legacy={'cpu_ram':'resources','disk':'disks','progress':'crawl'}
+            section=data.split(':',1)[1] if data.startswith('view:') else data
+            section=legacy.get(section,section)
+            if section not in ('menu','cpu','ram','temperature','resources','disks','crawl','services','alerts','channel','nodes','machine_logs'):
+                return self.send_panel(user_id,user_id,message_id=message.get('message_id'),
+                                       text='Nút này thuộc menu cũ hoặc không còn hợp lệ. Chọn mục bên dưới hoặc gửi /start để mở menu mới.')
             if section == 'channel':
                 if user_id != self.owner():
                     return
                 self.state['await_channel_until'] = time.time() + 1800
                 save_json(self.state_path, self.state)
-            return self.send_panel(user_id, user_id, section, message_id=message.get('message_id'))
+            return self.show_view(user_id,section,message.get('message_id'))
         origin = message.get('forward_origin', {})
         if user_id == self.owner() and origin.get('type') == 'channel' and self.state.get('await_channel_until', 0) > time.time():
             return self.offer_channel(origin['chat']['id'])
         command, _, argument = message.get('text', '').partition(' ')
         text = command.split('@', 1)[0]
         if text == '/logs' or (text == '/start' and argument.strip() == 'logs'):
-            return self.send_panel(user_id, user_id, 'machine_logs')
+            return self.show_view(user_id,'machine_logs')
         if text == '/start' and argument.strip().startswith('logs_'):
             from .vm_monitoring import NODE_ID
             node_id = argument.strip()[5:]
@@ -373,6 +400,9 @@ class MonitorBot:
             return
         if text in ('/start', '/menu', '/status', '/help'):
             return self.send_panel(user_id, user_id)
+        commands={'/cpu':'cpu','/ram':'ram','/disks':'disks','/services':'services','/crawl':'crawl','/nodes':'nodes'}
+        if text in commands:
+            return self.show_view(user_id,commands[text])
         if text == '/channel' and user_id == self.owner():
             self.state['await_channel_until'] = time.time() + 1800
             save_json(self.state_path, self.state)
@@ -395,7 +425,7 @@ class MonitorBot:
                     if re.fullmatch(r'[A-Za-z][A-Za-z0-9_]{4,31}', username):
                         self.state['bot_username'] = username
                         save_json(self.state_path, self.state)
-                    self.call('setMyCommands', {'commands': [{'command': 'start', 'description': 'Mở menu xem hệ thống'}, {'command': 'logs', 'description': 'Xem log từng máy Ubuntu'}, {'command': 'status', 'description': 'Chọn mục cần xem'}, {'command': 'help', 'description': 'Hướng dẫn sử dụng'}]})
+                    self.call('setMyCommands', {'commands': [{'command': 'start', 'description': 'Mở menu xem hệ thống'}, {'command': 'logs', 'description': 'Xem log từng máy Ubuntu'}, {'command': 'status', 'description': 'Chọn mục cần xem'}, {'command': 'help', 'description': 'Hướng dẫn sử dụng'}, {'command':'cpu','description':'Chọn máy xem CPU'}, {'command':'ram','description':'Chọn máy xem RAM'}, {'command':'disks','description':'Chọn máy xem ổ đĩa'}, {'command':'services','description':'Chọn máy xem Docker'}, {'command':'crawl','description':'Đọc tiến độ crawl mới nhất'}]})
                     setup = True
                 result = self.call('getUpdates', {'offset': self.state.get('offset'), 'timeout': 20,
                                                   'allowed_updates': ['message', 'callback_query', 'my_chat_member']}, timeout=25)

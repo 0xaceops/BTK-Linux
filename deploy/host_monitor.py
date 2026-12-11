@@ -143,9 +143,10 @@ def probe_public_web():
 def fetch_system(env):
     try:
         response = requests.get(env.get('CAREERHUB_API', 'http://127.0.0.1:8888').rstrip('/') + '/api/system/status',
-                                headers={'X-Admin-Key': env['ADMIN_API_KEY']}, timeout=5)
-        response.raise_for_status()
-        return response.json()
+                                headers={'X-Admin-Key': env['ADMIN_API_KEY']}, timeout=(2,5), allow_redirects=False)
+        if response.status_code != 200:return None
+        data=response.json()
+        return data if isinstance(data,dict) else None
     except (requests.RequestException, KeyError, ValueError):
         return None
 
@@ -279,7 +280,8 @@ def main(once=False):
     if not once:
         bot = MonitorBot(SETTINGS, BOT_STATE, CHANNEL, METRICS / 'host.json',
                          lambda: fetch_crawl(private_env()), public_url,
-                         log_loader=lambda params: fetch_machine_logs(private_env(), params))
+                         log_loader=lambda params: fetch_machine_logs(private_env(), params),
+                         system_loader=lambda: fetch_system(private_env()))
         threading.Thread(target=bot.run, daemon=True, name='telegram-menu').start()
         threading.Thread(target=forward_machine_logs, args=(log_forwarder,), daemon=True, name='telegram-machine-logs').start()
     while True:

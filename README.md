@@ -12,6 +12,8 @@ Hướng dẫn mới: [Cập nhật nguồn quốc tế, cài bot Ubuntu và ki�
 
 [Nhiệt độ CPU máy thật Windows: tạo khóa riêng và cài agent cho 4 thành viên](deploy/WINDOWS-HOST-TEMPERATURE.md).
 
+[Menu Telegram: chọn CPU/RAM/ổ đĩa rồi chọn máy, xem tiến độ trực tiếp](deploy/TELEGRAM-MENU.md).
+
 Hệ thống thu thập tin tuyển dụng, phân tích mẫu thị trường và so khớp CV bằng AI chạy local.
 
 **Quản trị theo từng trang:** `/admin` hiển thị tổng quan; nguồn tuyển dụng, tin tức, giám sát, kiểm duyệt, nhập tin, nhật ký và thông báo có trang riêng. Xem [đường dẫn và cách cập nhật VM1](deploy/ADMIN-PAGES.md).
