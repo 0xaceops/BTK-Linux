@@ -55,23 +55,8 @@
       const links = `<div class="actions small"><a href="/admin/machine-logs?node_id=${encodeURIComponent(node.id)}">Xem log máy →</a>${botURL ? `<a href="${botURL}?start=logs_${encodeURIComponent(node.id)}" target="_blank" rel="noopener noreferrer">Xem log trong bot ↗</a>` : ''}</div>`;
       if (!m) return `<article class="vm-card">${top}<p class="muted small">Chưa nhận dữ liệu. Kiểm tra agent trên máy này.</p>${links}</article>`;
       const disks = m.disks || [], root = disks.find(d => d.drive === '/') || disks[0];
-      const readings = m.temperature?.sensors || [], hottest = readings.length ? Math.max(...readings.map(r => r.celsius)) : null;
-      const temperature = hottest === null ? (m.temperature?.status === 'unsupported' ? 'Không có cảm biến' : 'Cần cập nhật agent') : `${hottest.toFixed(1)} °C`;
-      const temperatureHelp = hottest !== null ? 'Nhiệt độ CPU do hệ điều hành máy này cung cấp.' : m.temperature?.status === 'unsupported' ? 'Ubuntu chưa cung cấp cảm biến CPU. Máy ảo có thể không được hypervisor chuyển cảm biến; cài lại agent không tạo ra cảm biến. Muốn đo máy vật lý cần giám sát riêng trên host.' : 'Agent chưa gửi trường nhiệt độ. Cập nhật agent trên chính máy Ubuntu này; nếu máy đang offline, bật máy và dịch vụ agent trước.';
-      return `<article class="vm-card${node.status === 'online' ? '' : ' stale'}">${top}<div class="metric-grid vm-metrics">${metric('CPU', percent(m.cpu_percent), m.cpu_percent >= 95)}${metric('Nhiệt độ CPU · cao nhất', temperature, hottest >= 95)}${metric('RAM khả dụng', gib(m.ram?.available), m.ram?.used_percent >= 95)}${metric(root ? `Ổ ${root.drive} trống` : 'Ổ đĩa', gib(root?.free), root?.used_percent >= 98)}</div><p class="muted small">${node.status === 'online' ? 'Cập nhật' : 'Mẫu cuối'}: ${esc(clock(m.received_at || node.last_seen || m.sampled_at))}</p>${links}<details class="vm-detail"><summary>Ổ đĩa, cảm biến và container</summary><p class="muted small">${esc(temperatureHelp)}</p><ul class="disk-list">${disks.map(d => `<li>${esc(d.drive)}: còn ${esc(gib(d.free))} / ${esc(gib(d.total))}</li>`).join('')}${readings.map(r => `<li>${esc(r.sensor)}: ${esc(r.celsius)} °C</li>`).join('')}</ul><div class="vm-docker-output">${window.renderVmDocker(m.docker, node.status === 'online')}</div></details></article>`;
+      return `<article class="vm-card${node.status === 'online' ? '' : ' stale'}">${top}<div class="metric-grid vm-metrics">${metric('CPU', percent(m.cpu_percent), m.cpu_percent >= 95)}${metric('RAM khả dụng', gib(m.ram?.available), m.ram?.used_percent >= 95)}${metric(root ? `Ổ ${root.drive} trống` : 'Ổ đĩa', gib(root?.free), root?.used_percent >= 98)}</div><p class="muted small">${node.status === 'online' ? 'Cập nhật' : 'Mẫu cuối'}: ${esc(clock(m.received_at || node.last_seen || m.sampled_at))}</p>${links}<details class="vm-detail"><summary>Ổ đĩa và container</summary><ul class="disk-list">${disks.map(d => `<li>${esc(d.drive)}: còn ${esc(gib(d.free))} / ${esc(gib(d.total))}</li>`).join('')}</ul><div class="vm-docker-output">${window.renderVmDocker(m.docker, node.status === 'online')}</div></details></article>`;
     }).join('') : '<p class="empty">Chưa đăng ký máy Ubuntu. Cài agent cho từng máy để xem số liệu.</p>');
-  }
-  function renderWindowsHosts(hosts) {
-    const states={online:['Đang kết nối','ok'],stale:['Số liệu cũ','warn'],offline:['Mất kết nối','error'],awaiting:['Chưa có số liệu','neutral'],disabled:['Đã tắt','neutral'],monitor_unavailable:['Không đọc được kho số liệu','warn']};
-    const sensorStates={provider_unavailable:'Chưa đọc được LibreHardwareMonitor',no_cpu_sensor:'Chưa có cảm biến CPU tương thích'};
-    html('windows-host-cards',hosts.length ? hosts.map(host=>{
-      const m=host.metrics, state=states[host.status] || ['Chưa rõ','neutral'];
-      const sensors=Array.isArray(m?.sensors) ? m.sensors.filter(s=>Number.isFinite(s.celsius)) : [];
-      const hottest=m?.status==='ok' && sensors.length ? Math.max(...sensors.map(s=>s.celsius)) : null;
-      const reading=hottest===null ? (sensorStates[m?.status] || 'Chưa nhận số đo') : number(hottest)+' °C';
-      const links=(host.vms || []).map(vm=>esc(vm.name || vm.id)).join(', ') || 'Chưa liên kết VM';
-      return `<article class="vm-card${host.status==='online'?'':' stale'}"><div class="row"><h3>${esc(host.name || host.id)}</h3>${badge(...state)}</div><p class="meta">${esc(host.owner)} · Máy thật Windows</p>${metric('Nhiệt độ CPU máy thật · cao nhất',reading,host.status==='online' && hottest!==null && hottest>=95)}<p class="muted small">VM liên kết: ${links}</p><p class="muted small">${host.status==='online'?'Nhận số liệu':'Mẫu cuối'}: ${esc(clock(m?.received_at))}</p>${m?`<p class="muted small">Đọc cảm biến: ${esc(clock(m.sampled_at))} · LibreHardwareMonitor</p>`:''}<details class="vm-detail"><summary>Cảm biến CPU máy thật</summary>${sensors.length?`<ul class="disk-list">${sensors.map(sensor=>`<li>${esc(sensor.name)}: ${esc(number(sensor.celsius))} °C</li>`).join('')}</ul>`:'<p class="muted small">Kiểm tra thư viện LibreHardwareMonitor và driver PawnIO trên máy Windows. Có thể mở LHM bằng admin để đối chiếu cảm biến CPU.</p>'}</details></article>`;
-    }).join(''):'<p class="empty">Chưa đăng ký máy thật Windows. Mỗi thành viên cài agent riêng theo hướng dẫn của nhóm.</p>');
   }
   function renderHost(host) {
     text('local-machine-title', host.display_name || 'Máy giám sát trung tâm');
@@ -81,7 +66,7 @@
     html('docker-services', docker.available ? (docker.containers || []).map(c => `<div class="service-card"><div class="row"><strong>${esc(c.service || c.name)}</strong>${badge(c.state === 'running' ? 'Đang chạy' : c.state || 'Chưa rõ', c.state === 'running' ? 'ok' : 'warn')}</div><p>CPU ${esc(c.cpu || '—')} · RAM ${esc(c.memory || '—')}</p><p>Healthcheck: ${esc(c.health || 'Chưa có')}</p></div>`).join('') : '<p class="muted small">' + (docker.not_collected ? 'Docker của từng VM nằm trong thẻ máy phía trên.' : 'Chưa có số liệu Docker cục bộ.') + '</p>');
   }
   async function loadStatus() {
-    const {crawl = {}, host = {}, nodes = [], windows_hosts = []} = await request('/api/system/status');
+    const {crawl = {}, host = {}, nodes = []} = await request('/api/system/status');
     clearError();
     if (page === 'overview') {
       text('summary-jobs', number(crawl.active_jobs)); text('summary-sources', number(crawl.active_sources));
@@ -89,7 +74,7 @@
       text('summary-errors', number(crawl.errors_15m)); text('summary-updated', 'Cập nhật: ' + clock(new Date()));
     }
     if (['overview','sources'].includes(page)) crawlLine(crawl);
-    if (page === 'monitoring') { renderWindowsHosts(windows_hosts); renderNodes(nodes, host.telegram?.bot_username); renderHost(host); text('monitor-updated', 'Làm mới: ' + clock(new Date())); }
+    if (page === 'monitoring') { renderNodes(nodes, host.telegram?.bot_username); renderHost(host); text('monitor-updated', 'Làm mới: ' + clock(new Date())); }
     const botLink = el('telegram-machine-logs'), username = host.telegram?.bot_username;
     if (botLink) {
       botLink.hidden = !/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(username || '');
