@@ -51,6 +51,24 @@ SKILLS = tuple(dict.fromkeys(SKILL_TERMS + [
 ]))
 
 
+def _profile_and_required_skills(text, skills):
+    """Separate a person's stated skills from requirements for the requested job."""
+    start = re.search(
+        r'\b(?:em|toi|minh|to)\s+(?:(?:da|dang|chi|cung)\s+)*'
+        r'(?:biet|hoc|su dung|thanh thao|co ky nang|co kinh nghiem(?: ve| voi)?)\b|'
+        r'\bvoi ky nang\b', text)
+    if not start:
+        return skills, []
+    rest = text[start.end():]
+    boundary = re.search(r'\b(?:muon|tim|kiem|ung tuyen|nhung|bat buoc|yeu cau|phai co)\b', rest)
+    end = start.end() + boundary.start() if boundary else len(text)
+    profile_text = text[start.start():end]
+    requested_text = text[:start.start()] + ' ' + text[end:]
+    profile = [skill for skill in skills if contains(profile_text, skill)]
+    required = [skill for skill in skills if skill not in profile or contains(requested_text, skill)]
+    return required, profile
+
+
 def interpret(message, previous=None, locations=()):
     text = fold(message)
     # Gate every message, including follow-ups; context never grants unrelated capabilities.
@@ -61,6 +79,10 @@ def interpret(message, previous=None, locations=()):
     if len(groups)>1:
         groups.discard('engineering')  # Generic "engineer" should not widen software/security queries.
     skills = [skill for skill in SKILLS if skill != 'AI Training' and contains(text,skill)]
+    sector_terms={fold(alias) for group in groups for alias in ALIASES.get(group,[])}
+    skills=[skill for skill in skills if fold(skill) not in sector_terms or re.search(
+        r'(?:bat buoc|yeu cau|phai co|ky nang)\s+(?:ve\s+)?'+re.escape(fold(skill))+r'(?!\w)',text)]
+    skills, profile_skills = _profile_and_required_skills(text, skills)
     # "AI" alone is also a Vietnamese pronoun, so never infer a skill from it.
     remote = bool(re.search(r'\bremote\b|lam tu xa',text))
     entry = ('intern' if re.search(r'thuc tap|\bintern(?:ship)?\b',text) else
@@ -75,13 +97,12 @@ def interpret(message, previous=None, locations=()):
     if not location:
         aliases=[('hanoi','Hà Nội'),('hcm','TP. Hồ Chí Minh'),('sai gon','TP. Hồ Chí Minh'),('danang','Đà Nẵng')]
         location=next((place for alias,place in aliases if contains(text,alias)), '')
-    career = bool(groups or skills or remote or entry or re.search(
+    career = bool(groups or skills or profile_skills or remote or entry or re.search(
         r'viec lam|tuyen dung|cong viec|nganh|nghe nghiep|\bjobs?\b|careerhub|'
         r'\bcv\b|so khop|ho so|ung tuyen|muc luong|thu nhap|ky nang|kinh nghiem|'
         r'xu huong|thi truong lao dong|nguon tin|du lieu|crawl|tro ly|chatbot',text))
     previous = previous if isinstance(previous,dict) else {}
     roles=[]
-    profile_skills=[]
     followup = bool(re.search(r'^(?:con\b|the\b|o\b|tai\b)|ky nang|muc luong|thu nhap',text))
     can_carry = followup and not groups and not blocked
     if can_carry:

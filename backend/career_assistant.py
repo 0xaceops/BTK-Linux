@@ -117,7 +117,15 @@ def reply(db, message, context=None):
     rows=None if plan else _current_jobs(db)
     query=plan if plan else interpret(message,context,locations=[job.province for job in rows if job.province])
     if plan:
-        # Explicit recognized sector/location cannot be widened by a model prediction.
+        # The model understands intent, but may not invent restrictive search filters.
+        # Only explicit requests or the bounded follow-up policy authorize filters.
+        plan=dict(plan)
+        grounded=interpret(message,context)
+        for key in ('location','market','remote','entry','skills','profile_skills'):
+            plan[key]=grounded[key]
+        plan['roles']=[role for role in plan.get('roles',[])
+                       if contains(message,role) or role in grounded['roles']]
+        # Explicit recognized sectors cannot be widened by a model prediction.
         if initial['industries']:
             plan['industries']=[k for k in plan['industries'] if k in initial['industries']] or initial['industries']
         if initial['location']:
@@ -154,6 +162,10 @@ def reply(db, message, context=None):
     scope=', '.join(INDUSTRIES[key] for key in query['industries']) or 'các ngành'
     scope += f" tại {query['location']}" if query['location'] else ''
     scope += ' · '+('Việt Nam' if query['market']=='vietnam' else 'Quốc tế' if query['market']=='international' else 'cả Việt Nam và quốc tế')
+    if query['entry']:
+        scope += ' · '+('thực tập' if query['entry']=='intern' else 'không yêu cầu kinh nghiệm')
+    if query['skills']:
+        scope += ' · yêu cầu '+', '.join(query['skills'])
     if query['industries'] and (query['intent']=='advice' or re.search(r'la gi|ra lam gi|lam nghe gi|gioi thieu|tim hieu ve',text)):
         parts=[]
         for key in query['industries']:
@@ -182,5 +194,11 @@ def reply(db, message, context=None):
         ordering='ưu tiên kỹ năng bạn đã nêu' if query.get('profile_skills') else 'mới nhất'
         return response(f'Có {len(matches)} tin đáp ứng bộ lọc về {scope}; dưới đây là tối đa 3 tin {ordering}. Chưa đủ thông tin để đánh giá đầy đủ độ phù hợp hồ sơ; hãy xem yêu cầu ở bài gốc.'+(' Tin remote có thể giới hạn quốc gia nhận hồ sơ.' if query['remote'] else ''),matches)
     if query['industries'] or query['skills'] or query.get('roles') or query['location'] or query['remote'] or query['entry']:
-        return response(f'Chưa tìm thấy tin đáp ứng bộ lọc về {scope} trong kho hiện tại. Điều này không có nghĩa ngành không tuyển. Bạn có thể đổi địa điểm, mức kinh nghiệm hoặc bỏ bớt kỹ năng yêu cầu.',[])
+        alternatives=[]
+        if query['location']:alternatives.append('mở rộng địa điểm')
+        if query['entry']:alternatives.append('đổi mức kinh nghiệm')
+        if query['skills']:alternatives.append('bỏ bớt kỹ năng bắt buộc')
+        if query['roles']:alternatives.append('mở rộng vị trí')
+        suggestion=(' Bạn có thể '+', '.join(alternatives)+'.') if alternatives else ' Bạn có thể thử lại khi có thêm tin mới.'
+        return response(f'Chưa tìm thấy tin đáp ứng bộ lọc về {scope} trong kho hiện tại. Điều này không có nghĩa ngành không tuyển.'+suggestion,[])
     return response('Bạn cho biết ngành hoặc vị trí muốn tìm, kỹ năng chính và địa điểm nhé. Tôi có thể tra cứu việc làm, kỹ năng, mức lương và cơ cấu ngành từ dữ liệu CareerHub.',[])

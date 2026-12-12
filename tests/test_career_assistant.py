@@ -56,6 +56,26 @@ def test_skills_are_required_and_freshness_and_visibility_are_preserved(db):
     assert [job['title'] for job in result['jobs']]==['Kế toán Python']
 
 
+def test_personal_skills_prioritize_without_excluding_jobs_offline(db):
+    wanted=add(db,'python','Security Engineer','cybersecurity',skills=['Python'])
+    other=add(db,'other','SOC Analyst','cybersecurity',skills=['SIEM'])
+    result=reply(db,'Em biết Python và Linux, muốn tìm việc an toàn thông tin.')
+    assert result['context']['skills']==[]
+    assert result['context']['profile_skills']==['Python','Linux']
+    assert [row['id'] for row in result['jobs']]==[wanted.id,other.id]
+
+
+def test_profile_skills_and_explicit_job_requirements_are_separate():
+    query=interpret('Tôi biết Python, muốn tìm việc bắt buộc Python và Linux')
+    assert query['profile_skills']==['Python']
+    assert query['skills']==['Python','Linux']
+
+
+@pytest.mark.parametrize('sector',['marketing','logistics'])
+def test_sector_name_is_not_an_additional_skill_requirement(sector):
+    assert interpret('Tôi muốn tìm việc '+sector)['skills']==[]
+
+
 def test_follow_up_keeps_industry_and_replaces_location_and_new_sector_resets(db):
     add(db,'hn','Kế toán','finance',province='Hà Nội')
     add(db,'dn','Kế toán','finance',province='Đà Nẵng')

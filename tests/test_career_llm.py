@@ -80,6 +80,57 @@ def test_model_cannot_widen_an_explicit_industry_or_location(db):
     assert [j['id'] for j in result['jobs']]==[wanted.id]
 
 
+@pytest.mark.parametrize('message,industry',[
+    ('Em biết Python và Linux, muốn tìm việc an toàn thông tin.','cybersecurity'),
+    ('Tôi học kế toán, muốn tìm việc.','finance'),
+    ('Tôi muốn tìm việc marketing.','marketing'),
+])
+def test_model_cannot_invent_location_market_experience_remote_or_role(db,message,industry):
+    wanted=add(db,'wanted','Vị trí phù hợp',industry,province='TP. Hồ Chí Minh',level='senior')
+    hallucinated=plan(industries=[industry],location='Hà Nội',market='vietnam',
+                      entry='no_experience',remote=True,roles=['SOC Analyst'],skills=['Python','Linux'])
+    with patch.object(career_llm,'remote_plan',return_value=hallucinated):
+        result=reply(db,message)
+    assert [j['id'] for j in result['jobs']]==[wanted.id]
+    assert result['context']['location']==result['context']['market']==result['context']['entry']==''
+    assert result['context']['remote'] is False and result['context']['roles']==[]
+    assert result['context']['skills']==[]
+    assert result['engine']=='local_llm'
+
+
+def test_new_sector_does_not_reuse_old_location_and_experience(db):
+    wanted=add(db,'wanted','Application Security Engineer','cybersecurity',province='TP. Hồ Chí Minh',level='senior')
+    previous={'industries':['finance'],'location':'Hà Nội','entry':'no_experience','market':'vietnam','remote':True}
+    with patch.object(career_llm,'remote_plan',return_value=plan(industries=['cybersecurity'],**{
+            k:v for k,v in previous.items() if k!='industries'})):
+        result=reply(db,'Em muốn tìm việc an toàn thông tin',previous)
+    assert [j['id'] for j in result['jobs']]==[wanted.id]
+    assert result['context']['location']==result['context']['entry']==''
+    assert result['context']['remote'] is False
+
+
+def test_requested_constraints_cannot_be_dropped_by_model(db):
+    wanted=add(db,'wanted','Thực tập an toàn thông tin','cybersecurity',level='intern',skills=['Python'])
+    add(db,'senior','Security Engineer','cybersecurity',level='senior',skills=['Python'])
+    add(db,'elsewhere','Security Intern','cybersecurity',level='intern',province='Đà Nẵng',skills=['Python'])
+    add(db,'no-skill','Security Intern','cybersecurity',level='intern',skills=['Java'])
+    with patch.object(career_llm,'remote_plan',return_value=plan(industries=['cybersecurity'])):
+        result=reply(db,'Tìm việc thực tập an toàn thông tin tại Hà Nội, Việt Nam, bắt buộc Python')
+    assert [j['id'] for j in result['jobs']]==[wanted.id]
+    assert result['context']['skills']==['Python']
+    assert 'thực tập' in result['answer'] and 'yêu cầu Python' in result['answer']
+
+
+def test_followup_carries_only_authorized_filters_not_model_defaults(db):
+    wanted=add(db,'wanted','Kế toán','finance',province='Đà Nẵng')
+    with patch.object(career_llm,'remote_plan',return_value=plan(industries=['finance'],location='Đà Nẵng',
+            entry='no_experience',market='vietnam',remote=True)):
+        result=reply(db,'Còn ở Đà Nẵng?',{'industries':['finance'],'location':'Hà Nội'})
+    assert [j['id'] for j in result['jobs']]==[wanted.id]
+    assert result['context']['entry']==result['context']['market']==''
+    assert result['context']['remote'] is False
+
+
 def test_follow_up_uses_bounded_context_and_current_database(db):
     hn=add(db,'hn','Kế toán','finance')
     dn=add(db,'dn','Kế toán','finance',province='Đà Nẵng')
