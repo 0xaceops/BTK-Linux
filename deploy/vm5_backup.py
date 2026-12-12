@@ -232,6 +232,8 @@ def backup(config,client=None,now=None):
             name='careerhub-'+now.strftime('%Y%m%dT%H%M%S%fZ')+'-'+uuid.uuid4().hex[:8]+'.dump'
             final=[directory/(name+suffix) for suffix in ('','.toc','.sha256','.json')]
             partial=[Path(str(p)+'.partial') for p in final]
+            if any(p.exists() or p.is_symlink() for p in partial+final):
+                raise BackupError('Backup name collision; existing files retained.')
             created=partial+final
             with open(partial[0],'xb') as f:
                 partial[0].chmod(0o600);client.dump(f);f.flush();os.fsync(f.fileno())

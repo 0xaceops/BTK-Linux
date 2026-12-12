@@ -61,6 +61,17 @@ def test_low_disk_never_runs_dump_or_removes_old_files(config):
     dump.assert_not_called();assert (folder/'important.txt').read_text()=='keep'
 
 
+def test_name_collision_cannot_overwrite_or_delete_an_existing_backup(config):
+    now=datetime.now(timezone.utc)
+    with patch.object(vm.uuid,'uuid4',return_value=type('Id',(),{'hex':'a'*32})()):
+        info=vm.backup(config,FakeClient(),now)
+        folder=Path(config['backup_dir'])
+        before={p.name:p.read_bytes() for p in folder.glob('careerhub-*')}
+        with pytest.raises(vm.BackupError,match='collision'):
+            vm.backup(config,FakeClient(),now)
+        assert before=={p.name:p.read_bytes() for p in folder.glob('careerhub-*')}
+
+
 def test_retention_keeps_minimum_and_ignores_unmanaged_partial_corrupt_bundles(config):
     now=datetime.now(timezone.utc)
     config['retention_days']=1;config['keep_min_backups']=3
