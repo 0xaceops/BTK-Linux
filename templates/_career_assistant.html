@@ -2,7 +2,7 @@
   <section id="career-assistant-panel" class="career-assistant-panel" data-assistant-panel role="dialog" aria-modal="false" aria-label="Trợ lý việc làm A6" hidden>
     <header class="career-assistant-header">
       <div class="career-assistant-avatar" aria-hidden="true">{% include '_assistant_robot.html' %}</div>
-      <div class="career-assistant-heading"><strong>Trợ lý việc làm A6</strong><small>Dữ liệu nội bộ · không gửi hội thoại ra ngoài</small></div>
+      <div class="career-assistant-heading"><strong>Trợ lý việc làm A6</strong></div>
       <button class="career-assistant-close" type="button" data-assistant-close aria-label="Đóng trợ lý">×</button>
     </header>
     <div class="career-assistant-messages" data-assistant-messages aria-live="polite" aria-relevant="additions"></div>
@@ -16,7 +16,6 @@
       <textarea id="career-assistant-input" data-assistant-input rows="1" maxlength="500" placeholder="Hỏi về việc làm, ngành nghề, CV…"></textarea>
       <button type="submit" data-assistant-send aria-label="Gửi câu hỏi">Gửi</button>
     </form>
-    <p class="career-assistant-note">Trả lời theo tin tuyển dụng đang có; hãy kiểm tra điều kiện ở bài gốc.</p>
   </section>
   <button class="career-assistant-launcher" type="button" data-assistant-toggle aria-expanded="false" aria-controls="career-assistant-panel" aria-label="Mở trợ lý việc làm">
     {% include '_assistant_robot.html' %}
