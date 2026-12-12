@@ -73,7 +73,7 @@ ADMIN_PAGES = {
     'overview': ('/admin', 'Tổng quan', 'Tình trạng dữ liệu và các việc cần theo dõi.'),
     'sources': ('/admin/sources', 'Nguồn tuyển dụng', 'Thu thập và kiểm tra kết quả từng nguồn.'),
     'news': ('/admin/news', 'Tin tức', 'Nguồn RSS thị trường việc làm, cập nhật mỗi giờ.'),
-    'monitoring': ('/admin/monitoring', 'Giám sát', 'Máy Ubuntu, container và nhiệt độ CPU máy thật Windows.'),
+    'monitoring': ('/admin/monitoring', 'Giám sát', 'CPU, RAM, ổ đĩa và container trên từng máy Ubuntu.'),
     'machine_logs': ('/admin/machine-logs', 'Log máy Ubuntu', 'Hoạt động dịch vụ và container · thời gian UTC+7.'),
     'moderation': ('/admin/moderation', 'Kiểm duyệt', 'Kiểm tra các tin có dấu hiệu rủi ro.'),
     'import': ('/admin/import', 'Nhập tin', 'Xác minh và lưu nội dung tuyển dụng được cung cấp.'),
