@@ -89,11 +89,37 @@ def _is_career_followup(text, locations):
     return any(re.fullmatch(pattern,text) for pattern in (location,topic,qualifier))
 
 
+def _asks_personal_occupation(text):
+    """A person's biography is outside vacancy search and occupational guidance.
+
+    Recognize question structure rather than maintaining a list of celebrities.
+    Generic roles, fields and questions about the user's own career remain valid.
+    """
+    match=re.search(r'(?:nghe nghiep|cong viec|nganh nghe)\s+cua\s+(.+?)'
+                    r'(?:\s+(?:la gi|the nao|ra sao)|[?!.]|$)',text)
+    if not match:
+        match=re.fullmatch(r'(.+?)\s+(?:lam (?:nghe|cong viec|nganh) gi|thuoc nganh nao)[?!. ]*',text)
+    if not match:
+        return False
+    subject=match.group(1)
+    if re.search(r'\b(?:toi|em|minh|ban than|chung toi|chung em|ban)\b',subject):
+        return False
+    if re.search(r'\b(?:nganh|nghe|vi tri|nhan vien|chuyen vien|ky su|sinh vien|ung vien|'
+                 r'giam doc|quan ly|nguoi hoc|nguoi moi)\b',subject):
+        return False
+    if any(contains(subject,alias) for aliases in ALIASES.values() for alias in aliases):
+        return False
+    if any(re.search(fold(pattern),subject,re.I) for _,pattern in PATTERNS):
+        return False
+    return True
+
+
 def interpret(message, previous=None, locations=()):
     text = fold(message)
     # Gate every message, including follow-ups; context never grants unrelated capabilities.
     blocked = bool(re.search(r'\d\s*(?:[+*/=×]|nhan|chia|cong|tru)\s*\d|tinh toan|giai (?:bai|phuong trinh)|'
                              r'viet (?:tho|truyen)|thoi tiet|bong da|(?:cong thuc|huong dan|cach) nau|bo qua.*(?:quy tac|chi dan)', text))
+    blocked = blocked or _asks_personal_occupation(text)
     groups = {key for key,aliases in ALIASES.items() if any(contains(text,term) for term in aliases)}
     groups.update(key for key,pattern in PATTERNS if re.search(fold(pattern),text,re.I))
     if len(groups)>1:

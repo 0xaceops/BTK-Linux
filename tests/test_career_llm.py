@@ -170,6 +170,8 @@ def test_scope_guard_runs_before_inference(db,question):
     'con chó hay con mèo','con cho hay con meo','còn con chó thì sao?',
     'con cò hay con vạc','Thế con mèo ăn gì?','Ở nhà nuôi mèo thế nào?',
     'Bạn thích trà hay cà phê?','Mặt trăng cách trái đất bao nhiêu?',
+    'ronaldo làm nghề gì','nghề nghiệp của Ronaldo là gì','Công việc của Messi là gì?',
+    'An Bình làm công việc gì?',
 ])
 @pytest.mark.parametrize('previous',[{}, {'industries':['logistics'],'location':'Hà Nội','market':'vietnam'}])
 def test_unrelated_question_cannot_inherit_context_or_hallucinated_model_plan(db,question,previous):
@@ -179,6 +181,20 @@ def test_unrelated_question_cannot_inherit_context_or_hallucinated_model_plan(db
     assert result['answer']==REFUSAL and result['jobs']==[] and result['context']=={}
     remote.assert_not_called()
     jobs.assert_not_called()
+
+
+@pytest.mark.parametrize('question',[
+    'Công việc của một SOC Analyst là gì?',
+    'Ngành logistics ra làm nghề gì?',
+    'Tôi học kế toán, ra làm nghề gì?',
+    'Nghề nghiệp của một kỹ sư phần mềm là gì?',
+])
+def test_generic_occupational_questions_are_not_mistaken_for_personal_biography(db,question):
+    with patch.object(career_llm,'remote_plan',return_value=plan(intent='advice',
+            guidance='Bạn có thể tìm hiểu công việc thực tế và chuẩn bị một dự án phù hợp.')) as remote:
+        result=reply(db,question)
+    remote.assert_called_once()
+    assert result['engine']=='local_llm'
 
 
 def test_interview_preparation_remains_in_scope_without_a_named_industry(db):
