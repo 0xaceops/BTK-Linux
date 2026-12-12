@@ -712,16 +712,17 @@
         `).join('') : `<p class="text-xs text-slate-500">${hasGrowth ? 'Chưa ghi nhận ngành giảm số tin.' : `Chưa đủ dữ liệu so sánh ${data.comparison_days} ngày.`}</p>`;
 
         // 2. Vẽ biểu đồ Bar ngang gọn gàng
-        const chartIndustries = data.industries.filter(i => hasGrowth ? i.growth !== null : i.count > 0).sort((a,b) => hasGrowth ? Math.abs(b.change_count)-Math.abs(a.change_count) : b.count-a.count).slice(0,12);
-        // Keep IT visible in the current sample, including a genuine zero count.
-        const itIndustry = data.industries.find(i => i.id === 'it');
-        if (!hasGrowth && itIndustry && !chartIndustries.some(i => i.id === 'it')) {
-          if (chartIndustries.length === 12) chartIndustries.pop();
-          chartIndustries.push(itIndustry);
-          chartIndustries.sort((a,b) => b.count - a.count);
-        }
+        const chartOrder = (a,b) => hasGrowth ? Math.abs(b.change_count)-Math.abs(a.change_count) : b.count-a.count;
+        // Reserve places for IT and banking in the current sample, using their
+        // actual counts. Unclassified jobs remain in the data and other totals.
+        const pinnedIndustries = hasGrowth ? [] : data.industries.filter(i => ['it', 'banking_insurance'].includes(i.id));
+        const chartIndustries = [
+          ...pinnedIndustries,
+          ...data.industries.filter(i => i.id !== 'other' && !pinnedIndustries.some(p => p.id === i.id) && (hasGrowth ? i.growth !== null : i.count > 0))
+            .sort(chartOrder).slice(0, 12 - pinnedIndustries.length)
+        ].sort(chartOrder);
         document.getElementById('market-chart-title').textContent = hasGrowth ? 'Biến động số tin (%)' : 'Số tin theo ngành';
-        document.getElementById('market-chart-description').textContent = hasGrowth ? `${periodLabel}, cùng nguồn và cách tính. Tối đa 12 ngành biến động nhiều tin nhất.` : 'Tối đa 12 ngành trong mẫu hiện tại, luôn gồm Công nghệ thông tin.';
+        document.getElementById('market-chart-description').textContent = hasGrowth ? `${periodLabel}, cùng nguồn và cách tính. Tối đa 12 ngành đã xác định biến động nhiều tin nhất.` : 'Tối đa 12 ngành đã xác định; luôn gồm Công nghệ thông tin và Ngân hàng & Bảo hiểm.';
         if (barChartInstance) barChartInstance.destroy();
         const ctx1 = document.getElementById('marketBarChart').getContext('2d');
         barChartInstance = new Chart(ctx1, {
