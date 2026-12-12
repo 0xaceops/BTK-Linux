@@ -110,8 +110,10 @@ def reply(db, message, context=None):
     if re.fullmatch(r'(?:xin chao|chao(?: ban)?|hello|hi)[!. ]*',text):
         return {'answer':'Chào bạn! Tôi hỗ trợ tra cứu các ngành nghề, tìm việc, xem kỹ năng và mức lương trong dữ liệu CareerHub. Bạn đang học hoặc làm ngành nào?', 'context':{}}
     initial=interpret(message)
-    if initial['blocked']:
-        return {'answer':REFUSAL,'context':{}}
+    # Scope is checked before the LLM or vacancy retrieval. A mistaken model plan
+    # or old career filters must never turn an unrelated question into job search.
+    if not interpret(message,context)['allowed']:
+        return {'answer':REFUSAL,'context':{},'jobs':[]}
     from .career_llm import remote_plan
     plan=remote_plan(message,context)
     rows=None if plan else _current_jobs(db)
@@ -132,7 +134,7 @@ def reply(db, message, context=None):
             plan['location']=initial['location']
         query=plan
     if not query['allowed']:
-        return {'answer':REFUSAL,'context':{}}
+        return {'answer':REFUSAL,'context':{},'jobs':[]}
     state={key:query.get(key,[]) if key in ('roles','profile_skills') else query[key]
            for key in ('industries','skills','location','market','remote','entry','roles','profile_skills')}
     def response(answer, jobs=None):

@@ -7,8 +7,8 @@ from .industries import INDUSTRIES, PATTERNS
 
 
 REFUSAL = ('Tôi được tạo ra để hỗ trợ tìm việc, tra cứu ngành nghề, kỹ năng, mức lương '
-           'trong tin tuyển dụng và hướng dẫn sử dụng CareerHub. Tôi không phục vụ tính toán '
-           'hay các yêu cầu ngoài phạm vi này. Bạn muốn tìm hiểu ngành nghề nào?')
+           'trong tin tuyển dụng, chuẩn bị CV và hướng dẫn sử dụng CareerHub. '
+           'Tôi không trả lời các câu hỏi ngoài phạm vi này. Bạn muốn tìm hiểu ngành nghề nào?')
 
 
 def fold(value):
@@ -69,6 +69,26 @@ def _profile_and_required_skills(text, skills):
     return required, profile
 
 
+def _is_career_followup(text, locations):
+    """Accept bounded filter questions, never an arbitrary sentence starting 'con'.
+
+    Accent folding makes Vietnamese 'con' (animal classifier) and 'còn' identical.
+    A recognized place or career parameter must occupy the follow-up sentence.
+    """
+    places={re.sub(r'^(?:tp\.?|tinh|thanh pho)\s*','',fold(place)) for place in locations if place}
+    places.update(('hanoi','hcm','sai gon','danang'))
+    place_pattern='|'.join(re.escape(place) for place in sorted(places,key=len,reverse=True) if place)
+    prefix=r'(?:(?:(?:con|the|vay)\s+)?(?:chi\s+)?(?:o|tai)\s+|(?:con|the|vay)\s+)?'
+    suffix=r'(?:\s+(?:thi sao|the nao|co khong|duoc khong|nua|nhe|a))?[?!. ]*'
+    location=prefix+r'(?:(?:tp\.?|tinh|thanh pho)\s*)?(?:'+place_pattern+r')'+suffix
+    topic=(r'(?:(?:con|the|vay)\s+)?(?:(?:can|can co|can hoc|can biet|yeu cau)\s+)?'
+           r'(?:ky nang|muc luong|luong|thu nhap|kinh nghiem)'
+           r'(?:\s+(?:gi|nao|bao nhieu|khoang bao nhieu|the nao|ra sao|co cao khong))?'+suffix)
+    qualifier=(r'(?:(?:con|the|vay)\s+)?(?:remote|lam tu xa|thuc tap|intern(?:ship)?|'
+               r'fresher|chua co kinh nghiem|khong yeu cau kinh nghiem|quoc te|nuoc ngoai)'+suffix)
+    return any(re.fullmatch(pattern,text) for pattern in (location,topic,qualifier))
+
+
 def interpret(message, previous=None, locations=()):
     text = fold(message)
     # Gate every message, including follow-ups; context never grants unrelated capabilities.
@@ -98,12 +118,12 @@ def interpret(message, previous=None, locations=()):
         aliases=[('hanoi','Hà Nội'),('hcm','TP. Hồ Chí Minh'),('sai gon','TP. Hồ Chí Minh'),('danang','Đà Nẵng')]
         location=next((place for alias,place in aliases if contains(text,alias)), '')
     career = bool(groups or skills or profile_skills or remote or entry or re.search(
-        r'viec lam|tuyen dung|cong viec|nganh|nghe nghiep|\bjobs?\b|careerhub|'
+        r'viec lam|tim viec|xin viec|viec phu hop|di lam|tuyen dung|cong viec|nganh|nghe nghiep|\bjobs?\b|careerhub|'
         r'\bcv\b|so khop|ho so|ung tuyen|muc luong|thu nhap|ky nang|kinh nghiem|'
-        r'xu huong|thi truong lao dong|nguon tin|du lieu|crawl|tro ly|chatbot',text))
+        r'phong van|lo trinh nghe|xu huong|thi truong lao dong|nguon tin|du lieu|crawl|tro ly|chatbot',text))
     previous = previous if isinstance(previous,dict) else {}
     roles=[]
-    followup = bool(re.search(r'^(?:con\b|the\b|o\b|tai\b)|ky nang|muc luong|thu nhap',text))
+    followup = _is_career_followup(text,location_names)
     can_carry = followup and not groups and not blocked
     if can_carry:
         groups = {key for key in previous.get('industries',[]) if isinstance(key,str) and key in INDUSTRIES and key != 'other'} if isinstance(previous.get('industries'),list) else set()

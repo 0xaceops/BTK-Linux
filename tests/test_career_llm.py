@@ -166,6 +166,29 @@ def test_scope_guard_runs_before_inference(db,question):
     remote.assert_not_called()
 
 
+@pytest.mark.parametrize('question',[
+    'con chó hay con mèo','con cho hay con meo','còn con chó thì sao?',
+    'con cò hay con vạc','Thế con mèo ăn gì?','Ở nhà nuôi mèo thế nào?',
+    'Bạn thích trà hay cà phê?','Mặt trăng cách trái đất bao nhiêu?',
+])
+@pytest.mark.parametrize('previous',[{}, {'industries':['logistics'],'location':'Hà Nội','market':'vietnam'}])
+def test_unrelated_question_cannot_inherit_context_or_hallucinated_model_plan(db,question,previous):
+    with patch.object(career_llm,'remote_plan',return_value=plan(industries=['logistics'])) as remote, \
+            patch('backend.career_assistant._current_jobs') as jobs:
+        result=reply(db,question,previous)
+    assert result['answer']==REFUSAL and result['jobs']==[] and result['context']=={}
+    remote.assert_not_called()
+    jobs.assert_not_called()
+
+
+def test_interview_preparation_remains_in_scope_without_a_named_industry(db):
+    with patch.object(career_llm,'remote_plan',return_value=plan(intent='advice',industries=[],
+            guidance='Hãy chuẩn bị ví dụ về một dự án và kết quả công việc.')) as remote:
+        result=reply(db,'Bạn giúp tôi chuẩn bị phỏng vấn nhé')
+    remote.assert_called_once()
+    assert result['engine']=='local_llm' and result['answer'].startswith('Định hướng tham khảo:')
+
+
 def test_semantic_out_of_scope_is_refused_without_cards(db):
     with patch.object(career_llm,'remote_plan',return_value=plan(intent='out_of_scope')):
         result=reply(db,'Bạn kể một câu chuyện dài cho mình nhé')

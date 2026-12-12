@@ -88,6 +88,21 @@ def test_follow_up_keeps_industry_and_replaces_location_and_new_sector_resets(db
     assert changed['jobs'][0]['title']=='Python Developer'
 
 
+@pytest.mark.parametrize('question',['Còn ở Đà Nẵng?','con o danang thi sao?','Ở Đà Nẵng','Đà Nẵng'])
+def test_bounded_location_followups_keep_career_context(db,question):
+    wanted=add(db,'wanted','Kế toán','finance',province='Đà Nẵng')
+    add(db,'wrong','Kế toán','finance',province='Hà Nội')
+    result=reply(db,question,{'industries':['finance'],'location':'Hà Nội'})
+    assert [j['id'] for j in result['jobs']]==[wanted.id]
+
+
+def test_remote_followup_preserves_sector(db):
+    wanted=add(db,'wanted','Python Developer','it',job_type='remote',province='Hà Nội')
+    add(db,'wrong','Python Developer','it',job_type='full-time',province='Hà Nội')
+    result=reply(db,'Còn remote thì sao?',{'industries':['it']})
+    assert [j['id'] for j in result['jobs']]==[wanted.id]
+
+
 def test_follow_up_does_not_silently_keep_old_location_when_new_one_has_no_jobs(db):
     add(db,'hn','Kế toán','finance',province='Hà Nội')
     first=reply(db,'Tìm việc kế toán Hà Nội')
