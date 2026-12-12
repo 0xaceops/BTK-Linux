@@ -7,7 +7,7 @@ from .models import MachineLog
 
 LEVELS = ('INFO', 'WARN', 'ERROR')
 UNITS = ('docker.service', 'containerd.service', 'tailscaled.service', 'ssh.service',
-         'careerhub-vm-agent.service', 'careerhub-monitor-hub.service')
+         'careerhub-vm-agent.service', 'careerhub-monitor-hub.service', 'careerhub-backup.service')
 
 
 def scrub(value):
@@ -31,7 +31,7 @@ def store_events(db, node_id, payload):
             if stamp.tzinfo is None or not now - timedelta(days=7) <= stamp <= now + timedelta(seconds=120):
                 raise ValueError('Thời gian log không hợp lệ hoặc đồng hồ máy bị lệch')
             source, level, identity = row['source'], row['level'], row['event_id']
-            if not isinstance(source, str) or not (source in UNITS or re.fullmatch(r'docker/btk-linux-[a-zA-Z0-9_.-]{1,80}', source)):
+            if not isinstance(source, str) or not (source in UNITS or re.fullmatch(r'docker/[a-zA-Z0-9][a-zA-Z0-9_.-]{0,89}', source)):
                 raise ValueError('Nguồn log không được hỗ trợ')
             if level not in LEVELS or not isinstance(identity, str) or not re.fullmatch(r'[a-f0-9]{64}', identity):
                 raise ValueError('Mức độ hoặc mã sự kiện không hợp lệ')

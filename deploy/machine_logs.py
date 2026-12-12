@@ -59,9 +59,19 @@ def collect(read=run):
     try:
         docker = ['/usr/bin/docker', '--host', 'unix:///var/run/docker.sock']
         # Only this project's named Compose services. Never inspect env or execute in a container.
-        output = read(docker + ['ps', '-a', '--filter', 'label=com.docker.compose.project=btk-linux',
-                                '--format', '{{.ID}} {{.Names}}'])
-        containers = [line.split(maxsplit=1) for line in output.splitlines() if line.strip()][:6]
+        output = read(docker + ['ps', '-a', '--filter', 'label=com.docker.compose.service',
+                                '--format', '{{json .}}'])
+        containers = []
+        services = {'gateway', 'web', 'crawler', 'scheduler', 'db', 'redis', 'ai', 'bot', 'monitoring'}
+        for line in output.splitlines():
+            row = json.loads(line)
+            labels = dict(item.split('=', 1) for item in row.get('Labels', '').split(',') if '=' in item)
+            project = labels.get('com.docker.compose.project', '')
+            config = labels.get('com.docker.compose.project.config_files', '')
+            recognized = project in ('btk-linux', 'btk-linux-main', 'careerhub') or 'docker-compose.cluster.yml' in config
+            if recognized and labels.get('com.docker.compose.service') in services:
+                containers.append((row['ID'], row['Names']))
+        containers = containers[:6]
         for cid, name in containers:
             if not re.fullmatch(r'[a-f0-9]{12,64}', cid):
                 continue
@@ -79,7 +89,7 @@ def collect(read=run):
                     events.append(event('docker/' + name[:90], parsed.isoformat(), message, cid + ':' + line, level))
             except (OSError, ValueError, subprocess.TimeoutExpired):
                 errors.append('docker/' + name[:90])
-    except (OSError, ValueError, subprocess.TimeoutExpired):
+    except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
         errors.append('docker')
     events.sort(key=lambda item: item['time'])
     return {'sampled_at': datetime.now(timezone.utc).isoformat(), 'status': 'partial' if errors else 'ok',

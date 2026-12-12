@@ -126,7 +126,13 @@ def query_jobs(db, args, admin=False):
     page = max(1, min(10000, int(args.get("page", 1))))
     limit = max(1, min(100, int(args.get("limit", 50))))
     jobs = db.scalars(query.order_by(Job.created_at.desc(), Job.id.desc()).offset((page - 1) * limit).limit(limit)).all()
-    return {"total": total, "jobs": [job_dict(j) for j in jobs]}
+    rows = [job_dict(j) for j in jobs]
+    if admin and args.get('flagged_only') == '1':
+        from .job_risk import assess_job
+        for data, job in zip(rows, jobs):
+            data['screening'] = assess_job(job)
+            data['screening']['pending_note'] = 'Tin đang chờ duyệt. Đánh giá lại nội dung hiện có không tự thay quyết định kiểm duyệt.'
+    return {"total": total, "jobs": rows}
 
 
 def sample_signature(jobs):

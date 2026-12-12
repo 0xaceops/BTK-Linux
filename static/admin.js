@@ -117,7 +117,10 @@
     if (moderationPage > 1 && (moderationPage - 1) * 20 >= data.total) { moderationPage--; return loadModeration(); }
     html('flagged-jobs-list', data.jobs.length ? data.jobs.map(j => {
       const url = safeURL(j.source_url);
-      return `<article class="job-card"><div class="row"><h3>${esc(j.title)}</h3>${badge('Rủi ro ' + j.risk_score + '/100', 'warn')}</div><p>${esc(j.company)} · ${esc(j.province)} · ${esc(j.posted_ago)}</p>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Xem bài gốc ↗</a>` : ''}<div class="actions"><button type="button" class="primary" data-moderate="approve" data-id="${Number(j.id)}">Duyệt tin</button><button type="button" class="danger" data-moderate="ban" data-id="${Number(j.id)}">Ẩn tin</button></div></article>`;
+      const screening = j.screening;
+      const reasons = screening?.reasons || [];
+      const evidence = reasons.length ? `<ul>${reasons.map(r => `<li><strong>${esc(r.label)}</strong><p class="muted small">“${esc(r.evidence)}”</p></li>`).join('')}</ul>` : '<p class="muted small">Chưa tìm thấy căn cứ rõ trong nội dung hiện có. Tin có thể được gắn cờ bằng quy tắc cũ; hãy đối chiếu bài gốc trước khi quyết định.</p>';
+      return `<article class="job-card"><div class="row"><h3>${esc(j.title)}</h3>${badge(screening?.level || 'Chờ kiểm tra', 'warn')}</div><p>${esc(j.company)} · ${esc(j.province)} · ${esc(j.posted_ago)}</p><div><strong>Căn cứ kiểm tra nội dung</strong>${evidence}<p class="muted small">${esc(screening?.method || 'Chưa có kết quả sàng lọc.')} Điểm lưu trước đây: ${Number(j.risk_score) || 0}/100, không phải xác suất lừa đảo.</p></div>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Xem bài gốc ↗</a>` : ''}<div class="actions"><button type="button" class="primary" data-moderate="approve" data-id="${Number(j.id)}">Duyệt tin</button><button type="button" class="danger" data-moderate="ban" data-id="${Number(j.id)}">Ẩn tin</button></div></article>`;
     }).join('') : '<p class="empty">Không có tin đang hiển thị cần kiểm tra.</p>');
     text('moderation-summary', `${data.total} tin · trang ${moderationPage}/${Math.max(1, Math.ceil(data.total/20))}`);
     el('moderation-prev').disabled = moderationPage <= 1; el('moderation-next').disabled = moderationPage * 20 >= data.total;

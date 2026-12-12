@@ -96,6 +96,10 @@ def persist_verified(db, job):
     from .job_freshness import require_recent_publication
     require_recent_publication(job.published_at)
     normalize_job(job)
+    from .job_risk import assess_job
+    screening = assess_job(job)
+    job.risk_score = screening['score']
+    job.is_flagged = screening['needs_review']
     from .industries import classify, market_scope
     job.industry = classify(job.title, job.industry, job.industry)
     if not job.market or job.market == 'unknown':

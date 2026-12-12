@@ -78,12 +78,8 @@ def normalize_salary(salary):
 
 
 def risk_score(text):
-    t = text.casefold()
-    score = 0
-    for pattern, points in (("nạp tiền", 55), ("đặt cọc", 55), ("tiền cọc", 55), ("phí tuyển dụng", 50), ("telegram", 25), ("zalo", 10), ("gõ captcha", 35), ("làm nhiệm vụ", 35), ("1 triệu/ngày", 30)):
-        if pattern in t:
-            score += points
-    return min(100, score)
+    from .job_risk import assess
+    return assess(text)['score']
 
 
 def _jsonld_nodes(data):
