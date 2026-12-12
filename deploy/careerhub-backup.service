@@ -1,0 +1,23 @@
+[Unit]
+Description=A6 CareerHub VM5 PostgreSQL backup
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+StartLimitIntervalSec=1h
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+User=root
+UMask=0077
+ExecStart=/usr/bin/python3 /opt/careerhub-backup/vm5_backup.py
+TimeoutStartSec=35min
+Restart=on-failure
+RestartSec=10min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/backups/careerhub-vm5
+StandardOutput=journal
+StandardError=journal

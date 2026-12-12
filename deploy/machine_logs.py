@@ -8,7 +8,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 UNITS = ('docker.service', 'containerd.service', 'tailscaled.service', 'ssh.service',
-         'careerhub-vm-agent.service', 'careerhub-monitor-hub.service')
+         'careerhub-vm-agent.service', 'careerhub-monitor-hub.service',
+         'careerhub-backup.service')
 OUTPUT = Path('/run/careerhub-logs/events.json')
 
 

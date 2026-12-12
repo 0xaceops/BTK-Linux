@@ -1,5 +1,7 @@
 # Một hệ thống chung trên 4–5 máy Ubuntu Server
 
+**Mô hình hiện tại của nhóm:** VM5 là máy sao lưu, monitor hub vẫn ở VM1. VM5 làm theo [VM5-BACKUP.md](VM5-BACKUP.md), không dùng profile monitoring/node5 cũ. Bốn máy ứng dụng làm theo các bước bên dưới.
+
 Mỗi máy clone **cùng repo**, tạo **`.env` riêng** và chỉ bật dịch vụ đúng vai trò. Web và crawler dùng **một PostgreSQL và một Redis chung**; Web gọi **một dịch vụ AI nội bộ** khi máy AI sẵn sàng. Nếu VM AI tạm dừng, Web vẫn chạy; so khớp CV tạm dùng đối chiếu từ khóa nội bộ. Compose chỉ điều khiển máy đang chạy lệnh, không tự triển khai sang các máy khác.
 
 ## 1. Chọn sơ đồ máy
@@ -10,11 +12,11 @@ Mỗi máy clone **cùng repo**, tạo **`.env` riêng** và chỉ bật dịch 
 | VM2 | Crawler | `deploy/cluster/crawler.env.example` | Celery worker + **một** Celery Beat |
 | VM3 | Database | `deploy/cluster/database.env.example` | PostgreSQL + Redis dùng chung |
 | VM4 | AI | `deploy/cluster/ai.env.example` | MiniLM chạy CPU, API `/match` |
-| VM5, nếu có | Monitoring | `deploy/cluster/monitoring.env.example` | Bộ điều phối Telegram/systemd; Uptime Kuma tùy chọn |
+| VM5 mới | Backup | `deploy/cluster/backup.json.example` | pg_dump, kiểm tra archive, lịch systemd và phục hồi thử |
 
 **Nếu có 4 VM:** đặt monitoring hub trên VM1, đặt `MONITOR_IP` bằng `WEB_IP`. VM1 dùng `web.env.example`; file này đã có biến để chạy hub. Cài agent trên cả 4 VM.
 
-**Nếu có 5 VM:** monitoring hub đặt trên VM5; VM5 dùng `monitoring.env.example`. Cài agent trên cả 5 VM.
+**Với VM5 Backup:** giữ monitoring hub trên VM1 và `MONITOR_IP=WEB_IP`; cài agent trên cả 5 VM. Cấu hình monitoring.env.example chỉ dành cho cách triển khai monitoring riêng cũ.
 
 Số người không quyết định số VM. Các profile cũ `node1`…`node5` vẫn là bí danh của vai trò tương ứng.
 
@@ -22,13 +24,13 @@ Số người không quyết định số VM. Các profile cũ `node1`…`node5`
 
 Các VM cần cùng LAN có định tuyến được hoặc cùng VPN riêng, chẳng hạn Tailscale. IP `100.64.0.11`…`.15` trong các file chỉ là **ví dụ**, không phải IP máy thật của nhóm. Ghi lại IP thật rồi thay thống nhất `WEB_IP`, `CRAWLER_IP`, `DATA_IP`, `AI_IP`, `MONITOR_IP` trong tất cả file `.env`. IP dùng để bind phải đang được gán trên đúng VM đó.
 
-**Nếu chưa có IP máy AI:** để `AI_IP=` trống trên Database/Crawler; hai vai trò này khởi động được độc lập sau khi điền ba IP còn lại và mật khẩu. Crawler chỉ cần kết nối PostgreSQL/Redis; script tự khởi tạo bảng và nguồn trước khi bật worker/scheduler. Web và AI vẫn cần IP AI thật, Web cần dịch vụ AI mở cổng 8890. Không dùng IP minh họa thay cho máy AI chưa có.
+**Nếu chưa có IP máy AI:** để `AI_IP=` trống. Database/Crawler/Web khởi động được sau khi có cấu hình và phụ thuộc của từng vai trò; Web dùng đánh giá CV theo quy tắc khi AI chưa chạy. Khi bật VM4 thì điền IP thật và cập nhật dịch vụ liên quan. Không dùng IP minh họa thay cho máy AI chưa có.
 
 | Đích | Cổng TCP | Máy cần truy cập |
 | --- | --- | --- |
 | Web | 8080 | Trình duyệt thành viên qua LAN/VPN |
 | API Web | 8888 | Agent các VM, crawler và monitoring hub |
-| PostgreSQL | 5432 | Web và Crawler |
+| PostgreSQL | 5432 | Web, Crawler và VM5 Backup |
 | Redis | 6379 | Web và Crawler |
 | AI | 8890 | Web |
 | Uptime Kuma, tùy chọn | 3001 | Người quản trị qua LAN/VPN |
@@ -58,7 +60,7 @@ sudo chmod 600 .env
 sudo nano .env
 ```
 
-VM2/VM3/VM4/VM5 lần lượt thay `web` bằng `crawler`/`database`/`ai`/`monitoring` trong tên file. Điền IP thật và thay các giá trị `CHANGE_ME...` trước khi chạy.
+VM2/VM3/VM4 lần lượt thay `web` bằng `crawler`/`database`/`ai` trong tên file. VM5 dùng JSON theo hướng dẫn riêng, không sao chép .env này. Điền IP thật và thay các giá trị `CHANGE_ME...` trước khi chạy.
 
 Tạo từng giá trị bí mật bằng `openssl rand -hex 24`. Truyền các giá trị qua kênh riêng:
 
@@ -83,14 +85,14 @@ sudo bash deploy/start-cluster.sh database
 # 2. VM4: mô hình AI tải lần đầu có thể mất thời gian
 sudo bash deploy/start-cluster.sh ai
 
-# 3. VM1: sau khi Database/Redis/AI đã mở cổng
+# 3. VM1: sau khi Database/Redis đã mở cổng; AI có thể bật sau
 sudo bash deploy/start-cluster.sh web
 
 # 4. VM2: sau khi Database hoạt động; script tự khởi tạo schema/nguồn
 sudo bash deploy/start-cluster.sh crawler
 
-# 5. VM5, hoặc VM1 khi dùng 4 máy: Uptime Kuma, nếu nhóm cần
-sudo bash deploy/start-cluster.sh monitoring
+# 5. Trên VM5: cài riêng theo VM5-BACKUP.md
+sudo bash deploy/install-vm5-backup.sh
 ```
 
 Không chạy cả khối lệnh trên một VM. Script kiểm tra cấu hình, IP thuộc máy hiện tại và các cổng phụ thuộc; nó không in mật khẩu. Script cũng chuẩn bị quyền ghi cho reports/scheduler trước khi bật dịch vụ. Sau lần build đầu, có thể thêm `--no-build` để dùng image có sẵn. Chỉ có **một scheduler/Beat** trong toàn cụm.

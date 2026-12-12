@@ -1,0 +1,12 @@
+[Unit]
+Description=Daily A6 CareerHub VM5 backup
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 Asia/Ho_Chi_Minh
+Persistent=true
+RandomizedDelaySec=5min
+AccuracySec=1min
+Unit=careerhub-backup.service
+
+[Install]
+WantedBy=timers.target

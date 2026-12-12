@@ -1,5 +1,7 @@
 # Hướng dẫn triển khai và phân công nhóm 4 người
 
+**Nhóm đã thêm người thứ 5:** giữ bốn vai trò dưới đây, thêm [VM5 sao lưu](deploy/VM5-BACKUP.md) theo [hướng dẫn nhóm 5 người](HUONG-DAN-NHOM-5-NGUOI.md). Monitor hub vẫn ở VM1, không chuyển sang VM5.
+
 **Mục tiêu:** 4 Ubuntu Server cùng chạy một hệ thống CareerHub. Mỗi người clone cùng repo nhưng chỉ chạy vai trò của máy mình. Thay “Người 1–4” bằng tên thành viên khi nhóm thống nhất.
 
 | Thành viên | Máy phụ trách | File cấu hình mẫu | Phần phát triển tiếp |
@@ -47,7 +49,7 @@ MONITOR_IP=100.64.0.11
 
 Cả bốn file `.env` phải điền cùng bảng IP. Với 4 máy, `MONITOR_IP` bằng `WEB_IP`.
 
-Nếu đã có IP Web/Crawler/Database nhưng chưa có IP AI, đặt `AI_IP=` trống. Người 3 có thể chạy Database, sau đó Người 2 chạy Crawler bằng script mới; script tự tạo bảng và nguồn trước khi chạy. Web và AI cần đợi IP AI thật. Khi đủ máy, điền cùng IP AI vào các cấu hình; không điền IP mẫu để giả lập kết nối.
+Nếu đã có IP Web/Crawler/Database nhưng chưa có IP AI, đặt `AI_IP=` trống. Database, Crawler và Web vẫn khởi động được; Web dùng đánh giá CV theo quy tắc khi model chưa sẵn sàng. Khi bật VM4, điền IP AI thật vào cấu hình liên quan; không dùng IP mẫu để giả lập kết nối.
 
 Cho phép các kết nối cần thiết trong LAN/VPN:
 

@@ -1,0 +1,13 @@
+{
+  "data_host": "100.113.160.26",
+  "data_port": 5432,
+  "database": "careerhub",
+  "user": "careerhub_backup",
+  "pgpass_file": "/etc/careerhub-backup/pgpass",
+  "backup_dir": "/var/backups/careerhub-vm5",
+  "client_image": "postgres:16-alpine",
+  "retention_days": 14,
+  "keep_min_backups": 3,
+  "min_free_mb": 2048,
+  "timeout_seconds": 900
+}

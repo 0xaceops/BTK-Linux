@@ -20,7 +20,7 @@ Hệ thống thu thập tin tuyển dụng, phân tích mẫu thị trường v�
 
 **Quản trị theo từng trang:** `/admin` hiển thị tổng quan; nguồn tuyển dụng, tin tức, giám sát, kiểm duyệt, nhập tin, nhật ký và thông báo có trang riêng. Xem [đường dẫn và cách cập nhật VM1](deploy/ADMIN-PAGES.md).
 
-**Nhóm 4 người bắt đầu tại đây: [Hướng dẫn triển khai và phân công](HUONG-DAN-NHOM-4-NGUOI.md).** Mỗi người có file cấu hình, lệnh chạy và phần phát triển tiếp riêng.
+**Mô hình nhóm 5 người: [phân vai và đường dẫn cài đặt](HUONG-DAN-NHOM-5-NGUOI.md).** VM5 mới phụ trách [sao lưu PostgreSQL tự động](deploy/VM5-BACKUP.md); Web/monitor hub vẫn ở VM1. Bốn vai trò ứng dụng tiếp tục dùng [hướng dẫn gốc](HUONG-DAN-NHOM-4-NGUOI.md).
 
 **Giám sát container Docker trên từng VM:** [cài mới, cập nhật agent và kiểm tra](deploy/DOCKER-MONITORING.md). Xem trạng thái, healthcheck, CPU và RAM theo đúng máy Ubuntu trong quản trị và Telegram.
 
@@ -32,7 +32,7 @@ Hệ thống thu thập tin tuyển dụng, phân tích mẫu thị trường v�
 
 ## Một hệ thống chung trên 4–5 Ubuntu Server
 
-Mọi máy clone cùng repo nhưng dùng cấu hình riêng theo vai trò. Web và Crawler kết nối một PostgreSQL/Redis chung; AI chạy trên VM riêng. Với 4 VM, Monitoring chạy cùng Web; với 5 VM, Monitoring có máy riêng.
+Mọi máy clone cùng repo nhưng dùng cấu hình riêng theo vai trò. Web và Crawler kết nối PostgreSQL/Redis chung; AI chạy trên VM riêng. Mô hình chốt hiện tại: **VM1 Web/hub, VM2 Crawler, VM3 Database, VM4 AI, VM5 Backup**. `MONITOR_IP` vẫn bằng `WEB_IP`. VM5 đọc VM3 bằng tài khoản backup riêng, lưu dump trên ổ VM5 và chạy lịch bằng systemd; không dùng profile `monitoring`/`node5` cũ.
 
 | Vai trò | Cấu hình mẫu |
 | --- | --- |
@@ -40,7 +40,8 @@ Mọi máy clone cùng repo nhưng dùng cấu hình riêng theo vai trò. Web v
 | Crawler / Scheduler | [crawler.env.example](deploy/cluster/crawler.env.example) |
 | PostgreSQL / Redis | [database.env.example](deploy/cluster/database.env.example) |
 | AI local | [ai.env.example](deploy/cluster/ai.env.example) |
-| Monitoring | [monitoring.env.example](deploy/cluster/monitoring.env.example) |
+| VM5 Backup | [backup.json.example](deploy/cluster/backup.json.example) và [hướng dẫn cài](deploy/VM5-BACKUP.md) |
+| Monitoring riêng, mô hình tùy chọn cũ | [monitoring.env.example](deploy/cluster/monitoring.env.example) |
 
 **Làm theo [hướng dẫn triển khai Ubuntu](deploy/UBUNTU-CLUSTER.md)** để điền IP, tạo mật khẩu và khởi động từng vai trò. Các địa chỉ trong mẫu chỉ là ví dụ. `.env`, token, khóa agent và dữ liệu database không đưa lên GitHub. Bộ cấu hình chưa được triển khai trên các VM thật của nhóm.
 

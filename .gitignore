@@ -6,6 +6,11 @@ deploy/cluster/*.env
 *.db
 *.sqlite*
 *.dump
+*.dump.*
+.pgpass
+pgpass
+*.pgpass
+deploy/cluster/backup.json
 *.sql
 *.backup
 *.zip
