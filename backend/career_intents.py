@@ -54,7 +54,7 @@ SKILLS = tuple(dict.fromkeys(SKILL_TERMS + [
 def interpret(message, previous=None, locations=()):
     text = fold(message)
     # Gate every message, including follow-ups; context never grants unrelated capabilities.
-    blocked = bool(re.search(r'\d\s*[+*/=]\s*\d|tinh toan|giai (?:bai|phuong trinh)|'
+    blocked = bool(re.search(r'\d\s*(?:[+*/=×]|nhan|chia|cong|tru)\s*\d|tinh toan|giai (?:bai|phuong trinh)|'
                              r'viet (?:tho|truyen)|thoi tiet|bong da|(?:cong thuc|huong dan|cach) nau|bo qua.*(?:quy tac|chi dan)', text))
     groups = {key for key,aliases in ALIASES.items() if any(contains(text,term) for term in aliases)}
     groups.update(key for key,pattern in PATTERNS if re.search(fold(pattern),text,re.I))
@@ -80,6 +80,8 @@ def interpret(message, previous=None, locations=()):
         r'\bcv\b|so khop|ho so|ung tuyen|muc luong|thu nhap|ky nang|kinh nghiem|'
         r'xu huong|thi truong lao dong|nguon tin|du lieu|crawl|tro ly|chatbot',text))
     previous = previous if isinstance(previous,dict) else {}
+    roles=[]
+    profile_skills=[]
     followup = bool(re.search(r'^(?:con\b|the\b|o\b|tai\b)|ky nang|muc luong|thu nhap',text))
     can_carry = followup and not groups and not blocked
     if can_carry:
@@ -94,10 +96,15 @@ def interpret(message, previous=None, locations=()):
             remote=previous.get('remote') is True
         if not entry and previous.get('entry') in ('intern','no_experience'):
             entry=previous['entry']
+        if isinstance(previous.get('roles'),list):
+            roles=[role for role in previous['roles'] if isinstance(role,str) and 0<len(role)<=80
+                   and not re.search(r'https?://|[\r\n]',role)][:3]
+        if isinstance(previous.get('profile_skills'),list):
+            profile_skills=[skill for skill in previous['profile_skills'] if isinstance(skill,str) and skill in SKILLS][:8]
         career = career or bool(groups or skills or location)
     intent = ('skills' if re.search(r'ky nang|can hoc|can biet|yeu cau gi',text) else
               'salary' if re.search(r'luong|thu nhap',text) else
               'market' if re.search(r'xu huong|thi truong|nganh nao',text) else 'jobs')
     context={'industries':sorted(groups),'skills':skills[:8],'location':location,
-             'market':market,'remote':remote,'entry':entry}
+             'market':market,'remote':remote,'entry':entry,'roles':roles,'profile_skills':profile_skills}
     return {'allowed':career and not blocked,'blocked':blocked,'intent':intent,**context}

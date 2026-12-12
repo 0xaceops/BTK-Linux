@@ -57,6 +57,12 @@ def validate(values,role):
         expected='http://'+values['WEB_IP']+':8888'
         if values.get('CAREERHUB_API')!=expected:raise ValueError('CAREERHUB_API must point to the private Web API: '+expected)
         if values.get('MONITOR_MODE')!='cluster':raise ValueError('Set MONITOR_MODE=cluster on the monitoring hub')
+    if role=='web' and values.get('CHATBOT_AI_ENABLED','0') not in ('0','1'):
+        raise ValueError('CHATBOT_AI_ENABLED must be 0 or 1')
+    if role=='web' and values.get('CHATBOT_AI_ENABLED')=='1':
+        key=values.get('CHATBOT_API_KEY','')
+        if len(key)<24 or key.upper().startswith(('CHANGE_ME','REPLACE_')):
+            raise ValueError('Set the same private CHATBOT_API_KEY as VM4 before enabling local chat')
 
 
 def network_targets(values, role):

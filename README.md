@@ -203,6 +203,11 @@ Thông báo loại tin của các adapter Việt Nam ghi rõ mã lý do: JOB_EXP
 
 ## Kết quả so khớp CV
 
+Chatbot góc phải có thêm chế độ model hội thoại Qwen3 chạy cục bộ qua Ollama trên VM4,
+tách riêng với model embedding CV. Mặc định chưa bật để Web vẫn chạy khi VM4 chưa cài.
+Hướng dẫn cài, kiểm tra suy luận thật và bật trên VM1: [CHATBOT-LOCAL.md](deploy/CHATBOT-LOCAL.md).
+Nhóm dùng model huấn luyện sẵn, chưa fine-tune; tin/lương/số liệu vẫn do Web lấy từ DB.
+
 Web đánh giá CV bằng bộ quy tắc nội bộ (`local_evidence`), hoạt động cả khi máy AI tắt. Chuẩn hóa tên gọi/viết tắt Việt–Anh theo danh mục, phân biệt kỹ năng đã nêu, đang học và phủ định; chứng chỉ liên quan chỉ hỗ trợ một phần. Danh mục tương đương có giới hạn, không tự hiểu mọi cách diễn đạt. Nhận xét CV gồm nội dung rõ/chưa rõ, bằng chứng thực hành, kinh nghiệm, chứng chỉ và gợi ý bổ sung. Không chấm tuổi, giới tính hoặc ngoại hình.
 
 Điểm mỗi tin là mức đáp ứng có trọng số trên các tiêu chí nhận diện: yêu cầu bắt buộc nặng hơn ưu tiên. Thẻ giải thích tiêu chí, trích đoạn CV/JD và thông tin cần xác nhận; kỹ năng bổ sung không bị trừ điểm. Điểm không phải xác suất trúng tuyển, không xác minh chứng chỉ hay chất lượng thực hành. Yêu cầu ngoài khả năng quy tắc được ghi cần đối chiếu thủ công. Chỉ gợi ý tin đủ liên quan với mục tiêu/ngành; không đủ căn cứ thì không gán điểm tổng. API đối chiếu toàn bộ tin đang hiển thị hợp lệ, không giới hạn 200 tin; `jobs_compared` ghi số thực tế.

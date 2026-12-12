@@ -12,6 +12,9 @@ services:
       ADMIN_API_KEY: ${ADMIN_API_KEY:-}
       SECRET_KEY: ${SECRET_KEY:-}
       AI_SERVICE_URL: http://${AI_IP:-127.0.0.1}:8890
+      CHATBOT_AI_ENABLED: ${CHATBOT_AI_ENABLED:-0}
+      CHATBOT_SERVICE_URL: http://${AI_IP:-127.0.0.1}:8891
+      CHATBOT_API_KEY: ${CHATBOT_API_KEY:-}
       TRUST_PROXY: "1"
       PUBLIC_HTTPS: ${PUBLIC_HTTPS:-0}
       HOST_METRICS_FILE: /run/careerhub-monitor/host.json
@@ -100,6 +103,32 @@ services:
     volumes: ["ai_models:/home/appuser/.cache/huggingface"]
     restart: unless-stopped
 
+  ollama:
+    profiles: [chatbot]
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.13.5}
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_MAX_QUEUE: "1"
+      OLLAMA_KEEP_ALIVE: "-1"
+      OLLAMA_CONTEXT_LENGTH: "4096"
+    volumes: ["chat_models:/root/.ollama"]
+    # No host port: only the chat API in this Docker network can reach Ollama.
+    restart: unless-stopped
+
+  chatbot:
+    profiles: [chatbot]
+    build: .
+    command: gunicorn -b 0.0.0.0:8891 --workers 1 --threads 4 --timeout 35 backend.chat_server:app
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      CHATBOT_MODEL: ${CHATBOT_MODEL:-qwen3:1.7b}
+      CHATBOT_API_KEY: ${CHATBOT_API_KEY:-}
+    ports: ["${AI_IP:-127.0.0.1}:8891:8891"]
+    depends_on: [ollama]
+    restart: unless-stopped
+
   bot:
     profiles: [cvbot]
     build: .
@@ -121,3 +150,4 @@ volumes:
   redis_data:
   uptime_data:
   ai_models:
+  chat_models:

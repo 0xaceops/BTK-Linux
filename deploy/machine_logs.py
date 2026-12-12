@@ -62,7 +62,7 @@ def collect(read=run):
         output = read(docker + ['ps', '-a', '--filter', 'label=com.docker.compose.service',
                                 '--format', '{{json .}}'])
         containers = []
-        services = {'gateway', 'web', 'crawler', 'scheduler', 'db', 'redis', 'ai', 'bot', 'monitoring'}
+        services = {'gateway', 'web', 'crawler', 'scheduler', 'db', 'redis', 'ai', 'bot', 'monitoring', 'chatbot', 'ollama'}
         for line in output.splitlines():
             row = json.loads(line)
             labels = dict(item.split('=', 1) for item in row.get('Labels', '').split(',') if '=' in item)

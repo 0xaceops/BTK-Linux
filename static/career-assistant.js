@@ -57,19 +57,33 @@
     busy = true;
     send.disabled = true;
     send.textContent = '…';
+    const waiting = document.createElement('div');
+    waiting.className = 'career-assistant-message career-assistant-message--assistant';
+    waiting.textContent = 'Đang tìm thông tin…';
+    messages.append(waiting);
+    messages.setAttribute('aria-busy', 'true');
+    scrollToEnd();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 28000);
     try {
       const response = await fetch('/api/career-assistant', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({message: question, context})
+        body: JSON.stringify({message: question, context}),
+        signal: controller.signal
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || 'Trợ lý chưa thể trả lời lúc này.');
       context = data.context && typeof data.context === 'object' ? data.context : {};
+      waiting.remove();
       addMessage(data.answer || 'Chưa có thông tin trả lời.', 'assistant', Array.isArray(data.jobs) ? data.jobs : []);
     } catch (error) {
-      addMessage(error.message || 'Kết nối tới trợ lý nội bộ không thành công. Vui lòng thử lại.', 'assistant');
+      waiting.remove();
+      addMessage(error.name === 'AbortError' ? 'Lượt trả lời mất nhiều thời gian. Bạn thử câu hỏi ngắn hơn hoặc gửi lại sau nhé.' :
+        error.message || 'Kết nối tới trợ lý không thành công. Vui lòng thử lại.', 'assistant');
     } finally {
+      clearTimeout(timer);
+      messages.setAttribute('aria-busy', 'false');
       busy = false;
       send.disabled = false;
       send.textContent = 'Gửi';

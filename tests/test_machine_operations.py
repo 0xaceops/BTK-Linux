@@ -47,13 +47,20 @@ def test_root_reader_uses_fixed_services_project_and_redacts_credentials():
             return json.dumps({'UNIT': 'docker.service', '__REALTIME_TIMESTAMP': int(stamp.timestamp() * 1e6),
                                '__CURSOR': 'cursor1', 'PRIORITY': '4', 'MESSAGE': 'Docker started'})
         if args[3] == 'ps':
-            return 'aaaaaaaaaaaa btk-linux-worker-1'
+            return '\n'.join(json.dumps(row) for row in [
+                {'ID':'aaaaaaaaaaaa','Names':'btk-linux-chatbot-1',
+                 'Labels':'com.docker.compose.project=btk-linux,com.docker.compose.service=chatbot'},
+                {'ID':'bbbbbbbbbbbb','Names':'unrelated-chatbot-1',
+                 'Labels':'com.docker.compose.project=other,com.docker.compose.service=chatbot'},
+            ])
         return stamp.isoformat() + ' ERROR password=private-value'
     data = collect(read)
     assert data['status'] == 'ok' and len(data['events']) == 2
     assert 'private-value' not in json.dumps(data) and 'REDACTED' in json.dumps(data)
     assert data['events'][0]['level'] == 'WARN'
-    assert 'label=com.docker.compose.project=btk-linux' in calls[1]
+    assert 'label=com.docker.compose.service' in calls[1]
+    assert data['events'][1]['source']=='docker/btk-linux-chatbot-1'
+    assert not any('bbbbbbbbbbbb' in call for call in calls)
     assert all('exec' not in call and 'inspect' not in call for call in calls)
     assert sanitize('{"token": "private"}').startswith('[REDACTED')
     assert 'private' not in sanitize('postgresql://name:private@host/db')

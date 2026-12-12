@@ -1,6 +1,7 @@
-"""Local, data-grounded CareerHub assistant. No external model or API calls."""
+"""CareerHub retrieval with optional local dialogue understanding and bounded fallback."""
 import re
 from collections import Counter
+from functools import lru_cache
 from statistics import median
 from urllib.parse import urlparse
 
@@ -12,6 +13,12 @@ from .industries import INDUSTRIES
 from .job_freshness import recent_jobs_clause
 from .models import Job
 from .services import industry_id, job_dict, salary_midpoint
+
+
+@lru_cache(maxsize=256)
+def _skill_labels(profile):
+    from .cv_knowledge import mentions
+    return frozenset(mentions(profile))
 
 
 def _safe_job_url(job):
@@ -59,7 +66,10 @@ def _select_jobs(rows, query):
         description = ' '.join([job.description or '', *map(str,job.requirements or [])])
         profile = ' '.join([job.title, *map(str,job.skills or []), description])
         # Requested skills are hard requirements, never a weak bonus from common words.
-        if any(not contains(profile, skill) for skill in query['skills']):
+        known = _skill_labels(profile) if query['skills'] else ()
+        if any(not contains(profile, skill) and skill not in known for skill in query['skills']):
+            continue
+        if query.get('roles') and not any(contains(job.title, role) for role in query['roles']):
             continue
         if query['entry'] == 'intern' and not (job.level == 'intern' or re.search(r'thuc tap|\bintern(?:ship)?\b',_fold(job.title))):
             continue
@@ -71,7 +81,13 @@ def _select_jobs(rows, query):
 
 
 def _rank_jobs(rows, message, query):
-    if query['industries'] or query['skills'] or query['location'] or query['remote'] or query['entry'] or query['market']:
+    if query['industries'] or query['skills'] or query.get('roles') or query['location'] or query['remote'] or query['entry'] or query['market']:
+        if query.get('profile_skills'):
+            def score(job):
+                profile=' '.join([job.title, job.description or '', *map(str,job.skills or [])])
+                known=_skill_labels(profile)
+                return sum(skill in known or contains(profile,skill) for skill in query['profile_skills'])
+            return sorted(rows,key=score,reverse=True)
         return rows
     # No recognized occupation: match the actual role/company phrase; never a single
     # weak word such as "phù hợp", "học" or "việc" in an unrelated job description.
@@ -96,29 +112,49 @@ def reply(db, message, context=None):
     initial=interpret(message)
     if initial['blocked']:
         return {'answer':REFUSAL,'context':{}}
-    rows=_current_jobs(db)
-    query=interpret(message,context,locations=[job.province for job in rows if job.province])
+    from .career_llm import remote_plan
+    plan=remote_plan(message,context)
+    rows=None if plan else _current_jobs(db)
+    query=plan if plan else interpret(message,context,locations=[job.province for job in rows if job.province])
+    if plan:
+        # Explicit recognized sector/location cannot be widened by a model prediction.
+        if initial['industries']:
+            plan['industries']=[k for k in plan['industries'] if k in initial['industries']] or initial['industries']
+        if initial['location']:
+            plan['location']=initial['location']
+        query=plan
     if not query['allowed']:
         return {'answer':REFUSAL,'context':{}}
-    state={key:query[key] for key in ('industries','skills','location','market','remote','entry')}
+    state={key:query.get(key,[]) if key in ('roles','profile_skills') else query[key]
+           for key in ('industries','skills','location','market','remote','entry','roles','profile_skills')}
     def response(answer, jobs=None):
-        result={'answer':answer,'context':state}
+        result={'answer':answer,'context':state,'engine':'local_llm' if plan else 'local_rules'}
+        if plan:result['model']=plan['model']
         if jobs is not None:
             result['jobs']=[_job_card(job) for job in jobs[:3]]
         return result
-    if contains(text,'cv') or 'so khop' in text or 'ho so' in text:
+    if query['intent']=='cv' or (query['intent']!='advice' and (contains(text,'cv') or 'so khop' in text or 'ho so' in text)):
         return response('Mở “AI So khớp CV”, nhập nội dung CV hoặc tải PDF/DOCX để so khớp. Kết quả là độ tương đồng với tin trong kho, không phải bảo đảm được tuyển. Khi máy AI chưa sẵn sàng, hệ thống có thể dùng đối chiếu từ khóa nội bộ.')
+    if query['intent']=='advice' and query.get('guidance'):
+        return response('Định hướng tham khảo: '+query['guidance'])
     if 'chatbot' in text or 'tro ly' in text:
-        return response('Tôi là trợ lý tra cứu CareerHub chạy nội bộ: tìm tin và tổng hợp kỹ năng/lương từ dữ liệu đã thu thập. Tôi hiện dùng bộ hiểu ý định và quy tắc, chưa phải mô hình hội thoại sinh văn bản. Hội thoại không được gửi đến API AI bên ngoài.')
+        return response('Tôi giúp tìm việc, tra cứu kỹ năng/lương và định hướng nghề nghiệp. '+
+                        ('Lượt này dùng model hội thoại chạy trên máy của nhóm để hiểu câu hỏi. ' if plan else
+                         'Lượt này dùng chế độ tra cứu dự phòng. ')+
+                        'Tin và số liệu được lấy từ kho CareerHub; tư vấn định hướng là thông tin tham khảo.')
+    if query['intent']=='help':
+        return response('Bạn có thể hỏi việc đang tuyển, kỹ năng, mức lương, cách chuẩn bị CV và định hướng nghề nghiệp. Hãy nêu ngành hoặc vị trí, địa điểm và kinh nghiệm để tôi hỗ trợ cụ thể hơn.')
     if any(term in text for term in ('nguon tin','du lieu','crawl','cap nhat')) and not query['industries']:
         return response('Tin tuyển dụng được thu thập từ các nguồn và trang doanh nghiệp. Chỉ tin công khai đang hoạt động, không bị gắn cờ và có ngày đăng gốc dưới 30 ngày được tra cứu. Nguồn lỗi hoặc cần quyền truy cập có thể làm thiếu mẫu.')
     if any(term in text for term in ('cach ung tuyen','nop don the nao','xem chi tiet')):
         return response('Mở một tin để xem mô tả, yêu cầu và quyền lợi. Chọn “Ứng tuyển/Xem bài đăng gốc” để nộp hồ sơ theo hướng dẫn của nguồn tuyển dụng.')
+    if rows is None:
+        rows=_current_jobs(db)
     selected=_select_jobs(rows,query)
     scope=', '.join(INDUSTRIES[key] for key in query['industries']) or 'các ngành'
     scope += f" tại {query['location']}" if query['location'] else ''
     scope += ' · '+('Việt Nam' if query['market']=='vietnam' else 'Quốc tế' if query['market']=='international' else 'cả Việt Nam và quốc tế')
-    if query['industries'] and re.search(r'la gi|ra lam gi|lam nghe gi|gioi thieu|tim hieu ve',text):
+    if query['industries'] and (query['intent']=='advice' or re.search(r'la gi|ra lam gi|lam nghe gi|gioi thieu|tim hieu ve',text)):
         parts=[]
         for key in query['industries']:
             description,roles=GUIDES[key]
@@ -143,7 +179,8 @@ def reply(db, message, context=None):
         return response(f'Với {scope}, trung vị điểm giữa dải lương tháng VND công bố là {median(amounts)/1000000:,.1f} triệu/tháng, từ {len(amounts)} tin Việt Nam. Đây là mức chào trong mẫu, không phải lương đảm bảo hoặc thu nhập bình quân.',selected)
     matches=_rank_jobs(selected,message,query)
     if matches:
-        return response(f'Có {len(matches)} tin đáp ứng bộ lọc về {scope}; dưới đây là tối đa 3 tin mới nhất. Chưa đủ thông tin để đánh giá đầy đủ độ phù hợp hồ sơ; hãy xem yêu cầu ở bài gốc.'+(' Tin remote có thể giới hạn quốc gia nhận hồ sơ.' if query['remote'] else ''),matches)
-    if query['industries'] or query['skills'] or query['location'] or query['remote'] or query['entry']:
+        ordering='ưu tiên kỹ năng bạn đã nêu' if query.get('profile_skills') else 'mới nhất'
+        return response(f'Có {len(matches)} tin đáp ứng bộ lọc về {scope}; dưới đây là tối đa 3 tin {ordering}. Chưa đủ thông tin để đánh giá đầy đủ độ phù hợp hồ sơ; hãy xem yêu cầu ở bài gốc.'+(' Tin remote có thể giới hạn quốc gia nhận hồ sơ.' if query['remote'] else ''),matches)
+    if query['industries'] or query['skills'] or query.get('roles') or query['location'] or query['remote'] or query['entry']:
         return response(f'Chưa tìm thấy tin đáp ứng bộ lọc về {scope} trong kho hiện tại. Điều này không có nghĩa ngành không tuyển. Bạn có thể đổi địa điểm, mức kinh nghiệm hoặc bỏ bớt kỹ năng yêu cầu.',[])
     return response('Bạn cho biết ngành hoặc vị trí muốn tìm, kỹ năng chính và địa điểm nhé. Tôi có thể tra cứu việc làm, kỹ năng, mức lương và cơ cấu ngành từ dữ liệu CareerHub.',[])
