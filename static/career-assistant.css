@@ -18,3 +18,19 @@
 .career-assistant-form{display:flex;align-items:flex-end;gap:8px;padding:10px 12px 8px;border-top:1px solid #edf1f6;background:#fff}.career-assistant-form textarea{flex:1;resize:none;max-height:92px;padding:10px 11px;border:1px solid #dbe4f0;border-radius:12px;background:#f8fafc;color:#172033;font:inherit;font-size:13px;line-height:1.4}.career-assistant-form textarea:focus{border-color:#60a5fa;outline:0}.career-assistant-form button{height:39px;padding:0 14px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-size:12px;font-weight:700;cursor:pointer}.career-assistant-form button:disabled{opacity:.55;cursor:wait}.career-assistant-note{margin:0;padding:0 13px 10px;background:#fff;color:#94a3b8;font-size:10px}.career-assistant-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:600px){.career-assistant{right:12px;bottom:14px}.career-assistant-panel{right:-2px;bottom:64px;height:min(72dvh,570px);min-height:330px}.career-assistant-launcher{padding:11px 14px}.career-assistant-heading small{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.career-assistant-launcher,.career-assistant-messages{transition:none;scroll-behavior:auto}}
+.career-assistant-launcher{width:78px;height:86px;display:grid;place-items:center;padding:0;border-radius:24px;background:transparent;color:#2563eb;box-shadow:none;filter:drop-shadow(0 5px 8px #17203322)}
+.career-assistant-launcher:hover{background:#eff6ff;transform:translateY(-2px)}
+.career-assistant-launcher .career-robot{width:78px;height:86px;fill:initial;stroke:none}
+.career-assistant-avatar{background:#eff6ff;border-radius:13px;width:44px;height:46px}
+.career-assistant-avatar .career-robot{width:43px;height:47px}
+.career-assistant-panel{bottom:96px}
+.robot-body{animation:career-robot-float 3.6s ease-in-out infinite;transform-origin:44px 48px}
+.robot-eyes{animation:career-robot-blink 5.4s infinite;transform-box:fill-box;transform-origin:center}
+.robot-antenna{animation:career-robot-glow 3.6s ease-in-out infinite}
+.robot-shadow{animation:career-robot-shadow 3.6s ease-in-out infinite;transform-origin:44px 87px}
+@keyframes career-robot-float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5px) rotate(2deg)}}
+@keyframes career-robot-blink{0%,43%,48%,100%{transform:scaleY(1)}45%,46%{transform:scaleY(.12)}}
+@keyframes career-robot-glow{0%,100%{opacity:.7}50%{opacity:1}}
+@keyframes career-robot-shadow{0%,100%{transform:scaleX(1);opacity:.13}50%{transform:scaleX(.8);opacity:.08}}
+@media(max-width:600px){.career-assistant-launcher{width:68px;height:76px;padding:0}.career-assistant-launcher .career-robot{width:68px;height:76px}.career-assistant-panel{bottom:86px}}
+@media(prefers-reduced-motion:reduce){.career-assistant .robot-body,.career-assistant .robot-eyes,.career-assistant .robot-antenna,.career-assistant .robot-shadow{animation:none}.career-assistant-launcher{transition:none}}
