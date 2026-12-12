@@ -29,8 +29,21 @@ def init_db():
             conn.execute(text('ALTER TABLE job_postings ADD COLUMN published_at TIMESTAMP WITH TIME ZONE' if engine.dialect.name == 'postgresql' else 'ALTER TABLE job_postings ADD COLUMN published_at DATETIME'))
     if engine.dialect.name == "postgresql":
         with engine.begin() as conn:
-            conn.execute(text("CREATE EXTENSION IF NOT EXISTS pg_trgm"))
-            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_jobs_title_trgm ON job_postings USING gin (title gin_trgm_ops)"))
-            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_jobs_company_trgm ON job_postings USING gin (company gin_trgm_ops)"))
-            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_jobs_skills_trgm ON job_postings USING gin ((skills::text) gin_trgm_ops)"))
-            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_jobs_vi_search ON job_postings USING gin (to_tsvector('simple', coalesce(title,'') || ' ' || coalesce(company,'') || ' ' || coalesce(description,'')))"))
+            extension_exists = conn.scalar(text("SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_trgm')"))
+            if not extension_exists:
+                conn.execute(text("CREATE EXTENSION IF NOT EXISTS pg_trgm"))
+            existing_indexes = set(conn.scalars(text(
+                "SELECT indexname FROM pg_indexes WHERE schemaname = current_schema() AND tablename = 'job_postings'"
+            )))
+            indexes = {
+                'ix_jobs_title_trgm': 'title gin_trgm_ops',
+                'ix_jobs_company_trgm': 'company gin_trgm_ops',
+                'ix_jobs_skills_trgm': '(skills::text) gin_trgm_ops',
+                'ix_jobs_vi_search': "to_tsvector('simple', coalesce(title,'') || ' ' || coalesce(company,'') || ' ' || coalesce(description,''))",
+            }
+            # Even CREATE INDEX IF NOT EXISTS takes a table lock before checking
+            # the name. Skip existing indexes so a crawler transaction cannot
+            # block every Web startup on an already initialized database.
+            for name, expression in indexes.items():
+                if name not in existing_indexes:
+                    conn.execute(text(f'CREATE INDEX IF NOT EXISTS {name} ON job_postings USING gin ({expression})'))
